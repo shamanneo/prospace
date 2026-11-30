@@ -18,6 +18,8 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Project_Page-coming_soon-5C5EA3?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Page">
   <a href="https://arxiv.org/abs/2611.25865"><img src="https://img.shields.io/badge/arXiv-2611.25865-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"></a>
+  <a href="https://huggingface.co/datasets/shamanneo/ProSpace-Bench"><img src="https://img.shields.io/badge/ProSpace--Bench-Dataset-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="ProSpace-Bench"></a>
+  <a href="https://huggingface.co/shamanneo/ProSpace-VLM"><img src="https://img.shields.io/badge/ProSpace--VLM-Model-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" alt="ProSpace-VLM"></a>
 </p>
 
 <img src="assets/fig_teaser.png" width="100%"/>
