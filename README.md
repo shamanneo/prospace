@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="https://arxiv.org/abs/2611.25865"><img src="https://img.shields.io/badge/arXiv-2611.25865-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"></a>
+  <img src="https://img.shields.io/badge/Project_Page-coming_soon-5C5EA3?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Page">
 </p>
 
 <img src="assets/fig_teaser.png" width="100%"/>
