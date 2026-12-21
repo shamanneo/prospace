@@ -1,4 +1,5 @@
-<!doctype html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>Thinking in Streams</title>
 <script>try { const t = localStorage.getItem("prospace-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
@@ -51,7 +52,10 @@ a { color: var(--ours); }
 .hero-logo img { display: block; width: 100%; height: 100%; }
 @media (max-width: 560px) { .hero-logo { width: 48px; height: 48px; right: calc(16px + env(safe-area-inset-right, 0px)); } }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero iframe#heroScene { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; background: var(--night); color-scheme: dark; }
+.hero iframe#heroScene { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; background: transparent; color-scheme: dark; opacity: 0; transition: opacity .6s ease; }
+.hero iframe#heroScene.ready { opacity: 1; }
+/* the still is the scene's first frame rendered 2560 x 1080; the live camera keeps its vertical field of view, so matching it means full height, centered */
+.hero .hero-poster { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(-50%); display: block; pointer-events: none; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,18,34,0) 40%, rgba(12,18,34,.7) 100%), linear-gradient(90deg, rgba(12,18,34,.72) 0%, rgba(12,18,34,0) 55%); pointer-events: none; }
 .hero-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
   padding-left: max(12vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 14vh; }
@@ -371,6 +375,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
 </style>
 
 <header class="hero" id="top">
+  <img class="hero-poster" src="analysis/hero_poster.jpg" alt="" aria-hidden="true" fetchpriority="high">
   <iframe id="heroScene" src="hero_scene.html" title="Robots in a wireframe house, each answering its own spatial request" aria-hidden="true" tabindex="-1"></iframe>
   <canvas id="waves" aria-hidden="true" hidden></canvas>
   <div class="hero-content">
@@ -417,7 +422,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
       <h2 class="rq-q one"><em class="hl">ProSpace</em> as a key to streaming spatial intelligence</h2>
       <p class="intro-sub">We introduce <b>ProSpace</b>, connecting <b>spatial intelligence</b> with the <b>proactive streaming</b> setting.</p>
       <ol class="rq-a ki">
-        <li>To solve it, an agent needs to <b>keep and update its own spatial belief</b>, and <b>use it at the right moment</b>.</li>
+        <li>An agent has to <b>keep its spatial belief up to date</b> and <b>use it at the right moment</b>.</li>
       </ol>
       <div class="intro-g">
         <a class="ic" href="#task"><span class="ic-k">Task</span><b>Proactive Spatial Reasoning</b><span class="ic-n">9<small>tasks</small></span></a>
@@ -466,8 +471,8 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
 
   <section id="bench">
     <div class="kicker">ProSpace-Bench</div>
-    <h2>Nine tasks over objects, the camera and scenes</h2>
-    <p class="lede">3,636 streams from ScanNet, ScanNet++, CA-1M and Matterport3D, each with a request, a timely window and absence streams with task-specific distractors. Click a card to play a real benchmark stream; the bar marks its timely window.</p>
+    <h2>Nine tasks across objects, the camera, and scenes</h2>
+    <p class="lede">3,636 streams from ScanNet, ScanNet++, CA-1M and Matterport3D. Positive streams have a timely window; absence streams never meet the request. Click a card to play a stream; the bar marks its timely window.</p>
     <div class="tgrid" id="tgrid"></div>
   </section>
 
@@ -498,7 +503,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
       <div class="gs bad"><span class="gs-v" data-v="26.8">26.8</span><span class="gs-k">Best open VLM, zero-shot<small>Qwen3-VL-32B</small></span></div>
       <div class="gs rand"><span class="gs-v" data-v="17.6">17.6</span><span class="gs-k">Random timing</span></div>
     </div>
-    <p class="gap-note">Timely response, average over nine tasks. Without training, the strongest models get fewer than one in three positive streams right, not far above responding at a random moment. Fine-tuning on ProSpace-Train helps, and <b>ProSpace-VLM reaches 71.8</b>.</p>
+    <p class="gap-note">Timely response, average over nine tasks. Without fine-tuning, the best models get fewer than one in three positive streams right. Fine-tuning on ProSpace-Train helps, and <b>ProSpace-VLM reaches 71.8</b>.</p>
     <p class="lede">Timely response is the share of positive streams answered inside the window. Correct abstention is the share of absence streams with no response. Click a column header to sort.</p>
     <div class="toolbar">
       <label class="tsel">Task <select id="taskSel"></select></label>
@@ -506,7 +511,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
     <div class="board"><table id="board"><thead><tr>
       <th data-sort="name" style="cursor:pointer">Model</th><th colspan="2" data-sort="0" style="cursor:pointer">Timely response (%)</th><th colspan="2" data-sort="1" style="cursor:pointer">Correct abstention (%)</th>
     </tr></thead><tbody></tbody></table></div>
-    <p class="note">Zero-shot models are asked at every second with the frames so far. Models under “Fine-tuned on ProSpace-Train” use the same data and budget.</p>
+    <p class="note">Zero-shot models are queried every second with the frames seen so far. Models under “Fine-tuned on ProSpace-Train” use the same data and budget.</p>
 
     <h3 class="sub">When do models respond?</h3>
     <p class="lede">Where the first response falls on positive streams, and how often models speak up on absence streams. Most zero-shot models respond too early or not at all; fine-tuning on ProSpace-Train moves responses into the window.</p>
@@ -536,7 +541,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
     <p class="lede">The decision token’s attention over cached visual tokens, placed at their 3D positions. In these Visual Homing and Origin Return streams the baselines look around the current view, while ProSpace-VLM keeps attending to the starting region even when the camera is far from it. Switch to <b>Explore in 3D</b> to orbit the scene.</p>
     <div class="ana" id="attn"><div class="ana-wait">The attention maps are being prepared.</div></div>
     <h3 class="sub">Object permanence</h3>
-    <p class="lede">A linear probe reads the direction of the asked object from each model’s state every second after the object has left the view. The three top views play together: arrows show the decoded direction from the camera (dashed: the true direction); green is close to the truth, red is far.</p>
+    <p class="lede">A linear probe reads the direction of the queried object from each model’s state every second after the object has left the view. The three top views play together: arrows show the decoded direction from the camera (dashed: the true direction); green is close to the truth, red is far.</p>
     <div class="ana" id="perm"><div class="ana-wait">The object permanence examples are being prepared.</div></div>
   </section>
 
@@ -579,6 +584,9 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 
 /* ---------------- hero: one scroll lands on the content ---------------- */
 $("cue").onclick = () => $("content").scrollIntoView();
+/* the live hero fades in over its still once its first frame is drawn (or after 4 s in any case) */
+{ const hs = $("heroScene"), show = () => hs && hs.classList.add("ready");
+  addEventListener("message", e => { if (e.data === "hero-ready") show(); }); setTimeout(show, 4000); }
 
 (function () {
   let locked = false;
@@ -1007,7 +1015,7 @@ const pc3 = (function () {
         sc.models.map(m => `<div class="attn-cell${m.key === "ours" ? " ours" : ""}"><h5><span>${{qwen: "Qwen2.5-VL SFT", s3d: "Stream3D-VLM SFT", ours: "ProSpace-VLM"}[m.key] || m.name}</span><span class="pill pending" data-v="${m.key}">—</span></h5><div class="tile" data-tile="${m.key}"><div class="sprite" data-f="${m.key}"></div></div></div>`));
       q(".attn-grid").innerHTML = cells.join("");
       if (v3) pc3.mount(sc, host); else pc3.unmount();
-      q("input").max = sc.T; q(".note").textContent = `A model's maps turn grey after it responds.`;
+      q("input").max = sc.T; q(".note").textContent = `A model's maps turn gray after it responds.`;
       draw();
     }
     function draw() {
@@ -1222,3 +1230,4 @@ $("copyBib").onclick = async () => { const txt = $("bib").textContent; try { awa
   requestAnimationFrame(STILL ? () => frame(4000) : frame);
 })();
 </script>
+</body></html>
