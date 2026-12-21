@@ -664,7 +664,7 @@ function drawRobots(now){ let o='<g font-family="Arial, Helvetica, sans-serif">'
 let LAST=performance.now(); const T0=LAST;
 (function loop(now){ const dt=Math.min(0.05,(now-LAST)/1000); LAST=now; const ms=now-T0; HERO_MS=-1;
   // ease the scene in: the house fades up over ~2 s, the agents and their requests a little after
-  const fin=STILL?1:Math.min(1,ms/1000), fe=fin*fin*(3-2*fin); $('gl').style.opacity=fe; $('pins').style.opacity=STILL?1:Math.max(0,Math.min(1,(ms-200)/400));
+  const fin=1   /* the page reveals this frame once it has drawn, so no second fade here */, fe=fin*fin*(3-2*fin); $('gl').style.opacity=fe; $('pins').style.opacity=STILL?1:Math.max(0,Math.min(1,(ms-200)/400));
   if(!STILL&&ms>300) ROBOTS.forEach(R=>stepRobot(R,dt,now));
   ROBOTS.forEach(R=>{ R.g.visible=STILL||ms>200; R.fan.visible=R.g.visible; });
   heroCam(Math.min(ms,8000)); updateSil(cam.position); renderer.render(scene,cam); drawRobots(now);
