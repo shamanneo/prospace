@@ -5,7 +5,8 @@
 :root{--bg:#E3E3E3;--fg:#1d2128;--muted:#5f6672;--line:#d3d7de;--main:#5C5EA3;color-scheme:light}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#E3E3E3}}
 :root[data-theme="dark"]{--bg:#E3E3E3}
-body{margin:0;background:#fff;color:var(--fg);font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;padding:0;overflow:hidden}
+html{background:#0C1222}
+body{margin:0;background:#0C1222;color:var(--fg);font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;padding:0;overflow:hidden}
 .flabel,.ctrl,#out,#skbox,#manual{display:none!important}
 #frames{display:none}
 #tl,#pins,#fans{transition:opacity .6s ease}
@@ -13,8 +14,8 @@ body{margin:0;background:#fff;color:var(--fg);font-family:Arial,"Helvetica Neue"
 .anim{transition:opacity .35s ease}
 .flabel{font-size:12px;color:#6b6b6b;margin:2px 0 6px}
 #wrap{position:relative;width:100%;max-width:2200px}
-#stage{position:relative;width:2200px;height:1400px;background:#fff;transform-origin:0 0;overflow:hidden}
-#gl{position:absolute;left:0;top:130px;width:2200px;height:700px;border-radius:14px;overflow:hidden}
+#stage{position:relative;width:2200px;height:1400px;background:#0C1222;transform-origin:0 0;overflow:hidden}
+#gl{position:absolute;left:0;top:130px;width:2200px;height:700px;border-radius:14px;overflow:hidden;opacity:0}
 svg.ov{position:absolute;left:0;top:0;width:2200px;height:1400px;pointer-events:none}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
 .ctrl label{display:flex;gap:6px;align-items:center}
