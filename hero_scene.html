@@ -354,7 +354,8 @@ buildPaths(); buildCams();
 // rendered in the current scene style (wireframe frames for the wireframe scene); full-height walls, no overlays
 const EGO=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); EGO.setSize(400,300); EGO.shadowMap.enabled=true; EGO.shadowMap.type=THREE.PCFSoftShadowMap;
 const EC=new THREE.PerspectiveCamera(56,4/3,0.05,60); EC.up.set(0,0,1); EC.layers.set(0);
-function egoFrames(){ const big=BIG.visible; EGO.setClearColor(STYLE==='code'?'#0C0E20':'#ffffff'); EGO.shadowMap.enabled=STYLE==='sketch';
+function egoFrames(){ if(window.__HERO_FAST!==false){ EPS.forEach(e=>{ e.img={}; for(let t=0;t<=Math.floor(e.T);t++) e.img[t]=''; }); return; }   /* hero: the teaser's per-second robot-view frames are never shown, so skip rendering them (the slow part of start-up) */
+  const big=BIG.visible; EGO.setClearColor(STYLE==='code'?'#0C0E20':'#ffffff'); EGO.shadowMap.enabled=STYLE==='sketch';
   buildWalls(2.5,'uniform'); BIG.visible=false; if(FAT) LMS.forEach(m=>m.resolution.set(400,300));
   EPS.forEach(e=>{ e.img={}; for(let t=0;t<=Math.floor(e.T);t++){ const s=e.at(t), p=-0.18; EC.position.set(s.x,s.y,1.5); EC.lookAt(s.x+Math.cos(s.yaw)*Math.cos(p),s.y+Math.sin(s.yaw)*Math.cos(p),1.5+Math.sin(p)); updateSil(EC.position); EGO.render(scene,EC); e.img[t]=EGO.domElement.toDataURL('image/jpeg',0.92); } });
   if(FAT) LMS.forEach(m=>m.resolution.set(GW,GH)); BIG.visible=big; buildWalls(); updateSil(cam.position); }
