@@ -113,16 +113,13 @@ h3.sub { font-family: var(--display); font-weight: 400; font-size: 22px; margin:
 .rq-a li b { font-weight: 500; color: var(--ours); }
 .rq-a.pre li { opacity: 0; transform: translateY(10px); }
 .teaser { margin: 18px 0 0; }
-.intro { margin-top: -8px; }
+.intro { margin-top: -6px; }
 .intro-sub { font-family: var(--display); font-weight: 300; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.35; color: var(--muted); margin: 10px 0 20px; }
 .intro-sub b { font-weight: 500; color: var(--ours); }
 .intro-h { text-wrap: balance; font-family: var(--display); font-weight: 400; font-size: clamp(22px, 2.6vw, 30px); margin: 0 0 14px; }
 .intro-h b { font-weight: 500; color: var(--ours); }
-.intro .intro-sub { margin: 0; font-weight: 300; font-size: clamp(16px, 2.05vw, 26px); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
-/* one sentence per line: breaks only where a sentence ends (wide screens); phones wrap normally */
-.intro .intro-sub .s { white-space: nowrap; }
-@media (max-width: 760px) { .intro .intro-sub .s { white-space: normal; } }
-.intro .intro-sub:last-of-type { margin-bottom: 28px; }
+.intro .intro-sub { margin: 0 0 26px; font-family: var(--body); font-size: 17px; line-height: 1.6; color: var(--muted); }
+.intro .intro-sub b { font-weight: 600; color: var(--ink); }
 .intro-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .ic { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; gap: 6px; padding: 16px 16px 18px; border: 1px solid var(--rule); border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--paper); transition: border-color .2s, transform .2s, box-shadow .2s; }
 .ic:hover { border-color: var(--ours); transform: translateY(-2px); box-shadow: 0 4px 14px rgba(92,94,163,.12); }
