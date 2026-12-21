@@ -52,7 +52,7 @@ a { color: var(--ours); }
 .hero-logo img { display: block; width: 100%; height: 100%; }
 @media (max-width: 560px) { .hero-logo { width: 48px; height: 48px; right: calc(16px + env(safe-area-inset-right, 0px)); } }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero iframe#heroScene { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; background: transparent; color-scheme: dark; opacity: 0; transition: opacity .6s ease; }
+.hero iframe#heroScene { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; background: transparent; color-scheme: dark; opacity: 0; transition: opacity .3s ease; }
 .hero iframe#heroScene.ready { opacity: 1; }
 /* the still is the scene's first frame rendered 2560 x 1080; the live camera keeps its vertical field of view, so matching it means full height, centered */
 .hero .hero-poster { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(-50%); display: block; pointer-events: none; }
@@ -378,7 +378,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
 </style>
 
 <header class="hero" id="top">
-  <img class="hero-poster" src="analysis/hero_poster.jpg" alt="" aria-hidden="true" fetchpriority="high">
+  <video class="hero-poster" src="analysis/hero_intro.mp4" poster="analysis/hero_poster.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
   <iframe id="heroScene" src="hero_scene.html" title="Robots in a wireframe house, each answering its own spatial request" aria-hidden="true" tabindex="-1"></iframe>
   <canvas id="waves" aria-hidden="true" hidden></canvas>
   <div class="hero-content">
@@ -587,9 +587,14 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 
 /* ---------------- hero: one scroll lands on the content ---------------- */
 $("cue").onclick = () => $("content").scrollIntoView();
-/* the live hero fades in over its still once its first frame is drawn (or after 4 s in any case) */
-{ const hs = $("heroScene"), show = () => hs && hs.classList.add("ready");
-  addEventListener("message", e => { if (e.data === "hero-ready") show(); }); setTimeout(show, 4000); }
+/* hero: an 8 s video of the scene's opening plays at once; the live scene (same seed, same steps) starts from the video's time and fades in over it */
+{ const hs = $("heroScene"), vid = document.querySelector(".hero-poster");
+  if (STILL && vid) vid.pause();
+  addEventListener("message", e => {
+    if (!hs || e.source !== hs.contentWindow) return;
+    if (e.data === "hero-built") hs.contentWindow.postMessage({ heroStart: vid && !STILL ? vid.currentTime : 0 }, "*");
+    if (e.data === "hero-ready") { hs.classList.add("ready"); setTimeout(() => vid && vid.pause(), 500); }
+  }); }
 
 (function () {
   let locked = false;
