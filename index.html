@@ -1,5 +1,7 @@
+<!doctype html>
 <meta charset="utf-8">
 <title>Thinking in Streams</title>
+<script>try { const t = localStorage.getItem("prospace-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,7 +51,8 @@ a { color: var(--ours); }
 .hero-logo img { display: block; width: 100%; height: 100%; }
 @media (max-width: 560px) { .hero-logo { width: 48px; height: 48px; right: calc(16px + env(safe-area-inset-right, 0px)); } }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.hero iframe#heroScene { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+.hero iframe#heroScene { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; background: var(--night); color-scheme: dark; opacity: 0; transition: opacity .5s ease; }
+.hero iframe#heroScene.ready { opacity: 1; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,18,34,0) 40%, rgba(12,18,34,.7) 100%), linear-gradient(90deg, rgba(12,18,34,.72) 0%, rgba(12,18,34,0) 55%); pointer-events: none; }
 .hero-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
   padding-left: max(12vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 14vh; }
@@ -577,6 +580,9 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 
 /* ---------------- hero: one scroll lands on the content ---------------- */
 $("cue").onclick = () => $("content").scrollIntoView();
+/* the hero scene says when its first frame is drawn; reveal it then (or after 2.5 s in any case) */
+{ const hs = $("heroScene"), show = () => hs && hs.classList.add("ready");
+  addEventListener("message", e => { if (e.data === "hero-ready") show(); }); setTimeout(show, 2500); }
 (function () {
   let locked = false;
   const go = () => { if (locked) return; locked = true; $("content").scrollIntoView({behavior: STILL ? "auto" : "smooth"}); setTimeout(() => locked = false, 900); };
