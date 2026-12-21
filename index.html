@@ -118,11 +118,9 @@ h3.sub { font-family: var(--display); font-weight: 400; font-size: 22px; margin:
 .intro-sub b { font-weight: 500; color: var(--ours); }
 .intro-h { text-wrap: balance; font-family: var(--display); font-weight: 400; font-size: clamp(22px, 2.6vw, 30px); margin: 0 0 14px; }
 .intro-h b { font-weight: 500; color: var(--ours); }
-.intro .intro-sub { margin-bottom: 4px; }                      /* same 4px line gap as the research-question answers */
-.intro .ki { margin: 0 0 24px; }
-/* the key-insight lines stay on one line each on wide screens, as the heading above does */
-.intro .ki li, .intro .intro-sub { white-space: nowrap; font-size: clamp(15px, 1.75vw, 23px); }
-@media (max-width: 760px) { .intro .ki li, .intro .intro-sub { white-space: normal; text-wrap: balance; font-size: clamp(18px, 4.6vw, 21px); } }
+.intro .intro-sub { margin-bottom: 24px; }
+.intro .intro-sub { white-space: nowrap; font-size: clamp(15px, 1.75vw, 23px); }
+@media (max-width: 760px) { .intro .intro-sub { white-space: normal; text-wrap: balance; font-size: clamp(18px, 4.6vw, 21px); } }
 .intro-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .ic { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; gap: 6px; padding: 16px 16px 18px; border: 1px solid var(--rule); border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--paper); transition: border-color .2s, transform .2s, box-shadow .2s; }
 .ic:hover { border-color: var(--ours); transform: translateY(-2px); box-shadow: 0 4px 14px rgba(92,94,163,.12); }
@@ -429,9 +427,6 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
     <div class="intro">
       <h2 class="rq-q one"><em class="hl">ProSpace</em> as a key to streaming spatial intelligence</h2>
       <p class="intro-sub">We introduce <b>ProSpace</b>, connecting <b>spatial intelligence</b> with the <b>proactive streaming</b> setting.</p>
-      <ol class="rq-a ki">
-        <li>An agent has to <b>keep its spatial belief up to date</b> and <b>use it at the right moment</b>.</li>
-      </ol>
       <div class="intro-g">
         <a class="ic" href="#task"><span class="ic-k">Task</span><b>Proactive Spatial Reasoning</b><span class="ic-n">9<small>tasks</small></span></a>
         <a class="ic" href="#bench"><span class="ic-k">Benchmark</span><b>ProSpace-Bench</b><span class="ic-n">3,636<small>streams</small></span></a>
