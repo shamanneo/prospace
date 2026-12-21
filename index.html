@@ -56,6 +56,9 @@ a { color: var(--ours); }
 .hero iframe#heroScene.ready { opacity: 1; }
 /* the still is the scene's first frame rendered 2560 x 1080; the live camera keeps its vertical field of view, so matching it means full height, centered */
 .hero .hero-poster { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(-50%); display: block; pointer-events: none; }
+.hero .hero-poster { animation: heroIn .9s ease-out both; }
+@keyframes heroIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero .hero-poster { animation: none; } }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,18,34,0) 40%, rgba(12,18,34,.7) 100%), linear-gradient(90deg, rgba(12,18,34,.72) 0%, rgba(12,18,34,0) 55%); pointer-events: none; }
 .hero-content { position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
   padding-left: max(12vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 14vh; }

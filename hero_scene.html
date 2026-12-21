@@ -514,7 +514,7 @@ renderer.setClearColor('#0C1222'); scene.fog=new THREE.Fog('#0C1222',26,60);
 cam.fov=26; ctl.enabled=false; const HT=new THREE.Vector3(8.5,2.7,0.0), TOPV=new THREE.Vector3(8.5,2.65,38), OBLQ=new THREE.Vector3(8.5,-17.6,18.0);
 function heroCam(ms){ const u=1   /* start straight in the oblique view (no top-view tilt) */, f=u*u*(3-2*u); cam.position.lerpVectors(TOPV,OBLQ,f);
   // a slow drift: the view swings a few degrees around the house and breathes in and out
-  const e=Math.min(1,ms/5000), ee=e*e*(3-2*e), sw=0.11*Math.sin(ms/26000*2*Math.PI)*f*ee, br=1+0.035*Math.sin(ms/19000*2*Math.PI)*f*ee, d=cam.position.clone().sub(HT);
+  const e=Math.min(1,ms/5000), ee=e*e*(3-2*e), sw=0.11*Math.cos(ms/26000*2*Math.PI)*f, br=1+0.035*Math.sin(ms/19000*2*Math.PI)*f*ee, d=cam.position.clone().sub(HT);   // the swing starts at its angled end and at rest
   d.applyAxisAngle(new THREE.Vector3(0,0,1),sw).multiplyScalar(br); cam.position.copy(HT).add(d);
   cam.up.set(0,1-f,f).normalize(); cam.lookAt(HT); ctl.target.copy(HT); }
 heroLayout(); addEventListener('resize',heroLayout); fit=()=>{};
