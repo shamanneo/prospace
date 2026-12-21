@@ -118,7 +118,10 @@ h3.sub { font-family: var(--display); font-weight: 400; font-size: 22px; margin:
 .intro-sub b { font-weight: 500; color: var(--ours); }
 .intro-h { text-wrap: balance; font-family: var(--display); font-weight: 400; font-size: clamp(22px, 2.6vw, 30px); margin: 0 0 14px; }
 .intro-h b { font-weight: 500; color: var(--ours); }
-.intro .intro-sub { margin: 0; max-width: 46em; font-weight: 300; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+.intro .intro-sub { margin: 0; font-weight: 300; font-size: clamp(16px, 2.05vw, 26px); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+/* one sentence per line: breaks only where a sentence ends (wide screens); phones wrap normally */
+.intro .intro-sub .s { white-space: nowrap; }
+@media (max-width: 760px) { .intro .intro-sub .s { white-space: normal; } }
 .intro .intro-sub:last-of-type { margin-bottom: 28px; }
 .intro-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .ic { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; gap: 6px; padding: 16px 16px 18px; border: 1px solid var(--rule); border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--paper); transition: border-color .2s, transform .2s, box-shadow .2s; }
@@ -419,7 +422,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
     <div class="kicker">Research question</div>
     <h2 class="rq-q">What <em class="hl">spatial intelligence</em> does an embodied agent actually need?</h2>
     <div class="intro">
-      <p class="intro-sub">An agent understands space through a <b>visual stream</b>, not a fixed video. We introduce <b>ProSpace</b>, connecting <b>spatial intelligence</b> with the <b>proactive streaming</b> setting. An agent has to <b>keep its spatial belief up to date</b> and <b>use it at the right moment</b>.</p>
+      <p class="intro-sub"><span class="s">An agent understands space through a <b>visual stream</b>, not a fixed video.</span><br><span class="s">We introduce <b>ProSpace</b>, connecting <b>spatial intelligence</b> with the <b>proactive streaming</b> setting.</span><br><span class="s">An agent has to <b>keep its spatial belief up to date</b> and <b>use it at the right moment</b>.</span></p>
       <div class="intro-g">
         <a class="ic" href="#task"><span class="ic-k">Task</span><b>Proactive Spatial Reasoning</b><span class="ic-n">9<small>tasks</small></span></a>
         <a class="ic" href="#bench"><span class="ic-k">Benchmark</span><b>ProSpace-Bench</b><span class="ic-n">3,636<small>streams</small></span></a>
