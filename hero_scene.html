@@ -609,7 +609,7 @@ const ROBOTS=[{col:SCN},{col:CAM},{col:OBJ}].map((r,i)=>{ const g=makeDotCam(r.c
   const rgba=a=>`rgba(${Math.round(cc.r*255)},${Math.round(cc.g*255)},${Math.round(cc.b*255)},${a})`; gr.addColorStop(0,rgba(.7)); gr.addColorStop(.7,rgba(.18)); gr.addColorStop(1,rgba(0)); x.fillStyle=gr; x.fillRect(0,0,256,256);
   const fan=new THREE.Mesh(new THREE.CircleGeometry(2.6,40,-0.55,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); fan.renderOrder=8; fan.layers.set(1); scene.add(fan);
   const start=[[14.8,2.0],[9.9,3.9],[2.0,1.1]][i];
-  return {...r, g, trail, fan, x:start[0], y:start[1], yaw:Math.PI*(i?1:0.5), hist:[], task:null, wait:i*0.35, pops:[]}; });
+  return {...r, g, trail, fan, x:start[0], y:start[1], yaw:Math.PI*(i?1:0.5), hist:[], task:null, wait:0, first:true, pops:[]}; });
 const RSPEED=0.8;
 // longer requests: far targets and detours, so the answer comes after a real walk
 const plen=P=>P.reduce((a,p,k)=>k?a+Math.hypot(p[0]-P[k-1][0],p[1]-P[k-1][1]):0,0);
@@ -626,7 +626,7 @@ function newTask(R){ const here=roomAt(R.x,R.y), k=['room','return','behind'][Ma
   for(let t=0;t<60&&!(near&&far);t++){ const c=anyFree(); if(!c) continue; const d=Math.hypot(c[0]-o[1],c[1]-o[2]); if(!near&&d>1.4&&d<2.8) near=c; else if(near&&!far&&d>4&&d<9) far=c; } if(!near||!far) return null;
   const a=NAV.path(R.x,R.y,near[0],near[1]), b=a&&NAV.path(near[0],near[1],far[0],far[1]); return b&&{kind:'behind',text:`the ${o[0]} is behind me`,obj:o,legs:[a,b],lookT:1.4,faceUntil:1}; }
 function stepRobot(R,dt,now){
-  if(!R.task){ R.wait-=dt; if(R.wait<=0){ const t=newTask(R); if(t){ R.task=t; R.leg=0; R.idx=1; R.age=0; R.done=false; R.reqAt=now; } else R.wait=0.3; } return; }
+  if(!R.task){ R.wait-=dt; if(R.wait<=0){ const t=newTask(R); if(t){ R.task=t; R.leg=0; R.idx=1; R.age=R.first?0.8:0; R.first=false; R.done=false; R.reqAt=now; } else R.wait=0.3; } return; }
   const T=R.task; R.age+=dt;
   if(R.age<0.8) return;                                          // read the request first
   if(T.kind==='behind'&&T.lookT>0){ T.lookT-=dt; const a=Math.atan2(T.obj[2]-R.y,T.obj[1]-R.x); R.yaw+=Math.atan2(Math.sin(a-R.yaw),Math.cos(a-R.yaw))*Math.min(1,dt*4); return; }
