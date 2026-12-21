@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laundry Room Teaser</title>
+<style>
+:root{--bg:#E3E3E3;--fg:#1d2128;--muted:#5f6672;--line:#d3d7de;--main:#5C5EA3;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#E3E3E3}}
+:root[data-theme="dark"]{--bg:#E3E3E3}
+body{margin:0;background:#fff;color:var(--fg);font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;padding:0;overflow:hidden}
+.flabel,.ctrl,#out,#skbox,#manual{display:none!important}
+#frames{display:none}
+#tl,#pins,#fans{transition:opacity .6s ease}
+.hideov #tl,.hideov #frames,.hideov #pins,.hideov #fans{opacity:0}
+.anim{transition:opacity .35s ease}
+.flabel{font-size:12px;color:#6b6b6b;margin:2px 0 6px}
+#wrap{position:relative;width:100%;max-width:2200px}
+#stage{position:relative;width:2200px;height:1400px;background:#fff;transform-origin:0 0;overflow:hidden}
+#gl{position:absolute;left:0;top:130px;width:2200px;height:700px;border-radius:14px;overflow:hidden}
+svg.ov{position:absolute;left:0;top:0;width:2200px;height:1400px;pointer-events:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+.ctrl label{display:flex;gap:6px;align-items:center}
+.ctrl button,.ctrl select{font:inherit;padding:4px 10px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer}
+#out{width:100%;max-width:900px;height:46px;margin-top:6px;font:12px monospace;display:none}
+.fr{position:absolute;object-fit:cover;background:#fff}
+/* the streaming model: each new frame flies from the robot into the model, then lands in its slot with the model's output */
+#vlm{position:absolute;z-index:5;left:50%;display:flex;align-items:center;gap:14px;transform:translate(-50%,-50%);font:600 36px Arial,Helvetica,sans-serif;color:#3E4080;background:#fff;border:3px solid #5C5EA3;border-radius:16px;padding:14px 34px;box-shadow:0 2px 10px rgba(60,62,130,.10);transition:box-shadow .25s,transform .25s,background .25s;opacity:0}
+#vlm.on{opacity:1;transition:opacity .5s}
+#vlm.eat{transform:translate(-50%,-50%) scale(1.04);background:#F1F1FA;box-shadow:0 0 0 8px rgba(92,94,163,.16)}
+#vlm .chip svg{width:40px;height:40px;display:block}
+
+@keyframes spin{to{transform:rotate(90deg)}}
+#vlm .out[hidden]{display:none}
+#vlm .out{display:none!important}
+#vlm{flex-direction:column;gap:10px;padding:22px 34px}
+#vlm .row{display:flex;flex-direction:column;align-items:center;gap:6px}
+#vlm{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;gap:8px!important}
+#vlm.eat{transform:translate(-50%,-50%)!important}
+#vlm .chip svg{width:150px!important;height:150px!important}
+#vlm .chip svg{transition:transform .25s ease,filter .25s ease}
+#vlm .row{font:700 46px Arial,Helvetica,sans-serif;color:#3E4080}
+#vlm .out{font-size:40px;padding:6px 26px}
+#conv{position:absolute;z-index:4;left:0;top:0;width:990px;height:1400px;overflow:hidden;pointer-events:none}
+#conv img.cv{position:absolute;object-fit:cover;border-radius:8px;border:3px solid #fff;box-shadow:0 4px 14px rgba(30,34,60,.18);background:#fff}
+#conv img.cv.now{border-color:#5C5EA3}
+#strip{position:absolute;left:0;top:0;width:2200px;height:1400px;pointer-events:none;opacity:0;transition:opacity .5s}
+#strip .track{position:absolute;height:22px;border-radius:11px;overflow:hidden;display:flex;box-shadow:inset 0 0 0 1px rgba(30,34,60,.06)}
+#strip .seg{height:100%} #strip .pre{background:linear-gradient(90deg,#F7DCE5,#F2C6D4)} #strip .tim{background:linear-gradient(90deg,#CFD0EC,#B9BBE3)} #strip .del{background:linear-gradient(90deg,#F8E3CC,#F3D2AE)}
+#strip .zl{position:absolute;font:600 26px Arial,Helvetica,sans-serif;letter-spacing:.06em;text-transform:uppercase;transform:translateX(-50%);white-space:nowrap}
+#strip .zl.pre{color:#C24D74;background:none} #strip .zl.tim{color:#4F5196;background:none} #strip .zl.del{color:#C9823F;background:none}
+#strip .tk{position:absolute;font:400 24px Arial,Helvetica,sans-serif;color:#8a8f99;transform:translateX(-50%)}
+#strip i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #9AA0AE;opacity:0;transform:scale(.3);transition:opacity .2s,transform .35s cubic-bezier(.3,1.7,.5,1);font-style:normal;font-size:0}
+#strip i.on{opacity:1;transform:none}
+#strip i.r{width:30px;height:30px;margin:-15px 0 0 -15px;background:#5C5EA3;border:4px solid #fff;box-shadow:0 0 0 3px #5C5EA3}
+#strip i.r::after{content:"Respond ✓";position:absolute;left:50%;bottom:44px;transform:translateX(-50%);white-space:nowrap;font:700 32px Arial,Helvetica,sans-serif;color:#fff;background:#5C5EA3;border-radius:22px;padding:4px 18px;box-shadow:0 4px 14px rgba(60,62,130,.25)}
+#strip .now{position:absolute;width:4px;height:40px;margin:-20px 0 0 -2px;border-radius:2px;background:#3E4080;transition:left .15s linear}
+#vout{position:absolute;z-index:6;transform:translate(0,-50%);font:700 40px Arial,Helvetica,sans-serif;color:#5f6672;background:#fff;border:3px solid #D3D6DF;border-radius:30px;padding:8px 28px;opacity:0;transition:opacity .3s,background .2s,color .2s,border-color .2s;white-space:nowrap}
+#vout.on{opacity:1} #vout.resp{background:#5C5EA3;border-color:#5C5EA3;color:#fff}
+#vout::before{content:"";position:absolute;left:-36px;top:50%;width:26px;height:3px;background:#C9CCD8}
+#vlm .out{font-weight:700;font-size:30px;border-radius:18px;padding:4px 18px;background:#fff;color:#5f6672;margin-left:8px}
+#vlm .out.resp{background:#6D9886;color:#fff}
+#fly img{position:absolute;z-index:7;object-fit:cover;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.25);transition:left .55s cubic-bezier(.4,0,.2,1),top .55s cubic-bezier(.4,0,.2,1),width .55s,height .55s,opacity .3s}
+#bigq{position:absolute;z-index:6;left:50%;top:460px;display:flex;align-items:center;gap:18px;transform:translate(-50%,-50%) scale(.9);opacity:0;transition:top .9s cubic-bezier(.4,0,.2,1),transform .9s cubic-bezier(.4,0,.2,1),opacity .5s;pointer-events:none;white-space:nowrap}
+#bigq .hl{color:#5C5EA3;font-weight:700}
+#beam{position:absolute;inset:0;width:2200px;height:1400px;pointer-events:none;z-index:5}
+#bigq.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#bigq.up{top:66px;transform:translate(-50%,-50%) scale(.8)}
+#bigq .av{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 14px rgba(30,34,60,.18)}
+#bigq .av svg{width:62%;height:62%}
+#bigq .b{font:400 52px Arial,Helvetica,sans-serif;color:#22262d;background:rgba(255,255,255,.96);border:2px solid #DADDF0;border-radius:44px;padding:16px 40px;box-shadow:0 4px 22px rgba(30,34,60,.14)}
+html,body{background:#0C1222!important}
+#conv,#strip,#vlm,#vout,#bigq,#beam,#frames,#tl,#fans{display:none!important}
+#wrap{position:fixed;inset:0;height:auto!important}
+#stage{transform:none!important;width:100vw!important;height:100vh!important;background:#0C1222!important}
+#gl{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0!important}
+svg.ov{width:100vw!important;height:100vh!important}
+</style></head><body>
+<div class="flabel">Figma frame · Teaser · 2200 × 1140</div>
+<div id="wrap"><div id="stage">
+  <div id="gl"></div>
+  <div id="bigq"><span class="av"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2" fill="#7D7F9C"/><path d="M3.5 21c.8-4.6 4.3-7 8.5-7s7.7 2.4 8.5 7z" fill="#7D7F9C"/></svg></span><span class="b">“Tell me when you enter the <b class="hl" id="hlw">laundry room</b>.”</span></div>
+  <svg class="ov" id="fans" viewBox="0 0 2200 1400"></svg>
+  <svg class="ov" id="tl" viewBox="0 0 2200 1400"></svg>
+  <div id="frames"></div>
+  <div id="vlm"><div class="row"><span class="chip"><svg id="gear" viewBox="0 0 24 24" fill="none" stroke="#5C5EA3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span>ProSpace-VLM</div><span class="out" id="vlmOut" hidden>wait</span></div>
+  <svg id="beam" viewBox="0 0 2200 1400"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C5EA3" stop-opacity=".9"/><stop offset="1" stop-color="#5C5EA3" stop-opacity=".25"/></linearGradient></defs><path id="beamG" fill="none" stroke="#5C5EA3" stroke-opacity=".16" stroke-width="22" stroke-linecap="round"/><path id="beamP" fill="none" stroke="url(#bg)" stroke-width="5" stroke-linecap="round"/><g id="beamD"></g><circle id="beamR" r="0" fill="none" stroke="#5C5EA3" stroke-width="5"/><circle id="beamR2" r="0" fill="none" stroke="#5C5EA3" stroke-width="3"/></svg>
+  <div id="conv"></div>
+  <div id="strip"></div>
+  <div id="vout">wait</div>
+  <svg class="ov" id="pins" viewBox="0 0 2200 1400"></svg>
+</div></div>
+<div class="ctrl">
+  <label><input id="lb" type="checkbox" checked> labels</label>
+  <label><input id="fa" type="checkbox" checked> connectors</label>
+  <label><input id="tg" type="checkbox" checked> time gradient</label>
+  <label><input id="gh" type="checkbox" checked> agents</label>
+  <label>cone size <input id="cs" type="range" min="40" max="300" value="140"></label>
+  <label>path width <input id="pw" type="range" min="2" max="20" value="7"></label>
+  <label>agent <select id="ag"><option value="icon" selected>icon (flat badge)</option><option value="orb">orb</option><option value="robot">robot</option></select></label>
+  <label>agent size <input id="ch" type="range" min="50" max="220" value="100"></label>
+  <label>style <select id="st"><option value="construct" selected>wireframe · construct (white)</option><option value="code">wireframe · code (dark)</option><option value="sketch">sketch (shaded)</option></select></label>
+  <label><input id="sh" type="checkbox" checked> shadows (sketch)</label>
+  <label>walls <select id="cw"><option value="dollhouse" selected>dollhouse cut-away</option><option value="uniform">uniform</option></select></label>
+  <label>back wall <input id="wb" type="range" min="60" max="300" value="260"></label>
+  <label>front curb <input id="wf" type="range" min="2" max="120" value="18"></label>
+  <label><input id="only" type="checkbox"> scene only</label>
+  <label><input id="sko" type="checkbox"> sketch only (house and furniture; no paths, agents, labels, room names or tints)</label>
+  <span>Drag to orbit, scroll to zoom.</span>
+  <button id="copy">Copy view</button>
+  <button id="skpng">Sketch PNG</button>
+  <button id="fig">Copy SVG for Figma</button><span id="figmsg"></span>
+  <button id="vbuild">Build the 3 cells as vector</button><button id="vcopy" disabled>Copy the 3 cells</button><span id="vmsg"></span>
+</div>
+<textarea id="out" readonly aria-label="view json"></textarea>
+<div id="skbox" style="display:none;margin-top:10px;font-size:13px;color:#444"><div style="margin-bottom:6px">Right-click an image, then <b>Save image as…</b> or <b>Copy image</b>. Top: the 2200 × 700 scene at 2× (4400 × 1400). Bottom: the same image centred on a white 3:2 canvas (4400 × 2934), for image models that only take 3:2; crop the middle band back afterwards. Press <b>Copy view</b> too and keep the numbers: the paths and labels can then be laid over the new image with the same camera. <button id="skclose">close</button></div><img id="skimg1" alt="sketch-only scene" style="width:100%;max-width:1100px;display:block;border:1px solid #ccc;margin-bottom:8px"><img id="skimg2" alt="sketch-only scene on a 3:2 canvas" style="width:100%;max-width:1100px;display:block;border:1px solid #ccc"></div>
+<div id="manual" style="display:none;margin-top:8px"><div style="font-size:13px;color:#444;margin-bottom:4px">The browser blocked the clipboard. The SVG is selected below: press Ctrl/Cmd+C, then paste into Figma. <button id="mclose">close</button></div><textarea id="mtext" readonly style="width:100%;height:160px;font:11px monospace"></textarea></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/LineSegmentsGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/LineMaterial.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/LineSegments2.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const MAIN='#5C5EA3', INK='#22262d', OBJ='#B77570', CAM='#6575A5', SCN='#6D9886', PRE='#D4577B', DEL='#E39A55';
+// theme tints for the scene: mostly white and warm grey, with the main colour used sparingly
+const C={line:'#7B7E98',white:'#ffffff',paper:'#FAF9F6',tint1:'#F5F5F9',tint2:'#EAEAF2',tint3:'#D9DAE8',tint4:'#C4C5DC',main:'#AEB0D2',deep:'#7D7F9C',wood:'#F3EFE9',sage:'#D2DCD5'};
+const TOP=130, VB=150, SH=1400; let GX=0, GY=TOP, GW=2200, GH=700;
+let STYLE='sketch';
+const HID=new THREE.MeshBasicMaterial({color:'#ffffff',polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+// construct = hidden-line wireframe: surfaces turn plain white so only the visible edges remain; code = no surfaces at all
+let SKONLY=false;   // sketch-only view: house and furniture only, objects in their own colours
+function fillMat(o){ if(!o.userData.orig) o.userData.orig=o.material; const h=SKONLY?null:o.userData.hint;
+  if(h){ o.visible=true; o.material=STYLE==='construct'?h.b:STYLE==='code'?h.d:h.l; return; }
+  o.visible=STYLE!=='code'; o.material=STYLE==='construct'?HID:o.userData.orig; }
+const FAT=!!(THREE.LineSegments2&&THREE.LineMaterial&&THREE.LineSegmentsGeometry);
+
+// ---------------- renderer, scene, view ----------------
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(GW,GH); renderer.setClearColor(0xffffff); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; $('gl').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(30,GW/GH,0.1,300); cam.up.set(0,0,1); cam.layers.enableAll();
+const ctl=new THREE.OrbitControls(cam,renderer.domElement); ctl.enableDamping=true;
+cam.position.set(9.34,-8.15,8.2); ctl.target.set(8.5,3.1,0.3); ctl.update();
+scene.add(new THREE.HemisphereLight(0xffffff,0xd9dbe8,0.78));
+const sun=new THREE.DirectionalLight(0xffffff,0.55); sun.position.set(2,-6,16); sun.target.position.set(8.5,3,0); scene.add(sun.target); scene.add(sun);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:50}); sun.shadow.bias=-0.0008; sun.shadow.radius=3;
+
+const LMS=[];
+function LM(color,width,opacity=1){ const m=FAT?new THREE.LineMaterial({color,linewidth:width,transparent:opacity<1,opacity}):new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity});
+  if(FAT) m.resolution.set(GW,GH); LMS.push(m); return m; }
+function edgeObj(geom,m,thr=25){ const eg=new THREE.EdgesGeometry(geom,thr);
+  if(FAT) return new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(eg.attributes.position.array),m); return new THREE.LineSegments(eg,m); }
+const cylY=(r,r2,h,seg=24)=>{ const g=new THREE.CylinderGeometry(r2??r,r,h,seg); g.rotateX(Math.PI/2); return g; };
+
+// ---------------- furniture helpers: coloured fill + indigo outline, casting soft shadows ----------------
+const FL=LM(C.line,1.4); const mats={}; const fm=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+const furn=new THREE.Group(); scene.add(furn);
+function addShape(geom,x,y,z,col=C.white,thr){ const m=new THREE.Mesh(geom,fm(col)); m.userData.fill=true; m.castShadow=m.receiveShadow=true; const g=new THREE.Group(); g.add(m,edgeObj(geom,FL,thr)); g.position.set(x,y,z); furn.add(g); return g; }
+const box=(x,y,w,d,h,z0=0,col)=>addShape(new THREE.BoxGeometry(w,d,h),x,y,z0+h/2,col);
+const CYLS=[];
+const cyl=(x,y,r,h,z0=0,r2,col)=>{ const g=addShape(cylY(r,r2,h),x,y,z0+h/2,col); if(h>0.05) CYLS.push({g,x,y,r,rt:r2??r,h,line:null}); return g; };
+// side outlines of every cylinder as seen from P (the two lines where the side turns away from the viewer)
+function updateSil(P){ CYLS.forEach(c=>{ if(c.line){ c.g.remove(c.line); c.line.geometry.dispose(); }
+  const a=Math.atan2(P.y-c.y,P.x-c.x), arr=[]; [1,-1].forEach(sg=>{ const t=a+sg*Math.PI/2, ct=Math.cos(t), st=Math.sin(t); arr.push(c.r*ct,c.r*st,-c.h/2, c.rt*ct,c.rt*st,c.h/2); });
+  c.line=FAT?new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(arr),FL):new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(arr,3)),FL);
+  c.line.userData.sil=true; c.g.add(c.line); }); }
+const silLines=()=>CYLS.map(c=>c.line).filter(Boolean);
+const legs=(x,y,w,d,h,col)=>[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>box(x+a*(w/2-0.05),y+b*(d/2-0.05),0.05,0.05,h,0,col));
+const vline=(x,y,h,z0)=>box(x,y,0.006,0.006,h,z0), hline=(x,y,w,z0,alongY)=>box(x,y,alongY?0.006:w,alongY?w:0.006,0.006,z0);
+const plant=(x,y,s=1)=>{ cyl(x,y,0.2*s,0.36*s,0,0.16*s,C.tint3); addShape(new THREE.IcosahedronGeometry(0.34*s,0),x,y,0.36*s+0.3*s,C.sage); addShape(new THREE.IcosahedronGeometry(0.22*s,0),x+0.18*s,y-0.1*s,0.36*s+0.62*s,C.sage); };
+
+// ---------------- the apartment of the paper teaser, left to right: bathroom | laundry room (behind a hallway) | kitchen + dining | living room ----------------
+const ROOMS=[['bathroom',0,2.4,3,6,'small'],['laundry room',3,2.4,5.6,6,'small'],['hallway',0,0,5.6,2.4,'plank'],['kitchen',5.6,0,11,6,'tile'],['living room',11,0,17,6,'plank']];
+const ZONE={'living room':'#D4577B','kitchen':'#D4577B','hallway':'#D4577B','laundry room':'#5C5EA3','bathroom':'#E39A55'};
+function zoneTex(col){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), g=x.createRadialGradient(64,64,6,64,64,92);
+  g.addColorStop(0,col+'80'); g.addColorStop(1,col+'2a'); x.fillStyle=g; x.fillRect(0,0,128,128); const t=new THREE.CanvasTexture(c); return t; }
+const OUTLINE=[[0,0],[17,0],[17,6],[0,6]];
+// walls: [x1,y1,x2,y2, outward normal (null = inner wall)]; inner walls leave door gaps
+const WT=0.16, WALLS=[[0,0,5.6,0,[0,-1]],[5.6,0,11,0,[0,-1]],[11,0,17,0,[0,-1]],[17,0,17,6,[1,0]],[11,6,17,6,[0,1]],[5.6,6,11,6,[0,1]],[3,6,5.6,6,[0,1]],[0,6,3,6,[0,1]],[0,0,0,6,[-1,0]],
+ [0,2.4,3.9,2.4,null],[4.8,2.4,5.6,2.4,null],[3,2.4,3,3.3,null],[3,4.2,3,6,null],[5.6,0,5.6,0.6,null],[5.6,1.8,5.6,6,null],[11,0,11,1.0,null],[11,4.0,11,6,null]];
+const wallMats=[fm(C.white),fm(C.white),fm(C.white),fm(C.white),fm(C.tint3),fm(C.white)], wallLine=LM(C.line,1.5);
+const wallG=new THREE.Group(); scene.add(wallG);
+// ---------------- wireframe world: grid lines on walls and floors, an endless ground grid that fades out ----------------
+const GRIDM=new THREE.LineBasicMaterial({color:'#C9CAE6',transparent:true,opacity:0.9}), GRIDF=new THREE.LineBasicMaterial({color:'#D9DAEE',transparent:true,opacity:0.9});
+const WGRID=new THREE.Group(); scene.add(WGRID); const FGRID=new THREE.Group(); scene.add(FGRID);
+function wallGrid(x1,y1,x2,y2,h){ const hor=y1===y2, len=hor?Math.abs(x2-x1):Math.abs(y2-y1), pts=[];
+  [-1,1].forEach(sd=>{ const o=sd*(WT/2+0.006), P=(u,z)=>hor?new THREE.Vector3(Math.min(x1,x2)+u,y1+o,z):new THREE.Vector3(x1+o,Math.min(y1,y2)+u,z);
+    for(let u=1;u<len-0.01;u+=1) pts.push(P(u,0),P(u,h)); for(let z=0.5;z<h-0.01;z+=0.5) pts.push(P(0,z),P(len,z)); });
+  if(pts.length) WGRID.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),GRIDM)); }
+const BIG=new THREE.GridHelper(80,80,'#D6D7EC','#E6E7F3'); BIG.rotation.x=Math.PI/2; BIG.position.set(8.5,3,-0.25); BIG.material.transparent=true; BIG.material.opacity=0.85; scene.add(BIG);
+let WMODE='dollhouse', WBACK=2.6, WFRONT=0.18, WUNI=2.5;
+function wallHeights(mode){ const v=new THREE.Vector3().subVectors(ctl.target,cam.position); v.z=0; v.normalize();
+  const ds=OUTLINE.map(([x,y])=>x*v.x+y*v.y), d0=Math.min(...ds), d1=Math.max(...ds);
+  return WALLS.map(([x1,y1,x2,y2,n])=>{ if(mode!=='dollhouse') return WUNI; const f=Math.max(0,Math.min(1,(((x1+x2)/2)*v.x+((y1+y2)/2)*v.y-d0)/(d1-d0)));
+    if(n){ const k=n[0]*v.x+n[1]*v.y; if(k>0.5) return WBACK; if(k<-0.2) return WFRONT; } return 0.45+f*(WBACK*0.78-0.45); }); }
+// room names painted on the inner face of each room's back wall (overview only, not in the agent's frames)
+const SIGNS=[['BATHROOM',0,6,3,6],['LAUNDRY ROOM',3,6,5.6,6],['KITCHEN',5.6,6,11,6],['LIVING ROOM',11,6,17,6]];
+function signMesh(text,wid,hgt){ const S=256, c=document.createElement('canvas'); c.width=Math.round(S*wid/hgt); c.height=S; const x=c.getContext('2d');
+  x.clearRect(0,0,c.width,c.height); x.fillStyle=STYLE==='code'?'#C9CBFF':'#4A4C80'; x.font=`700 ${S*0.62}px Arial, Helvetica, sans-serif`; x.textAlign='center'; x.textBaseline='middle';
+  if('letterSpacing' in x) x.letterSpacing=`${S*0.08}px`; x.fillText(text,c.width/2,S*0.54);
+  x.fillRect(c.width*0.5-c.width*0.18,S*0.93,c.width*0.36,S*0.045);
+  const t=new THREE.CanvasTexture(c); t.anisotropy=8; const m=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})); m.renderOrder=8; return m; }
+function buildWalls(h,mode){ if(h!==undefined) WUNI=h; const H=wallHeights(mode||WMODE); wallG.clear(); WGRID.clear(); WALLS.forEach(([x1,y1,x2,y2],i)=>wallGrid(x1,y1,x2,y2,H[i]));
+  WALLS.forEach(([x1,y1,x2,y2,n],i)=>{ const hor=y1===y2, len=hor?Math.abs(x2-x1):Math.abs(y2-y1), g=new THREE.BoxGeometry(hor?len+WT:WT,hor?WT:len+WT,H[i]);
+    const m=new THREE.Mesh(g,wallMats); m.userData.fill=true; fillMat(m); m.castShadow=m.receiveShadow=true; const gr=new THREE.Group(); gr.add(m,edgeObj(g,wallLine)); gr.position.set((x1+x2)/2,(y1+y2)/2,H[i]/2); wallG.add(gr);
+    const sg=SIGNS.find(q=>q[1]===x1&&q[2]===y1&&q[3]===x2&&q[4]===y2);
+    if(sg&&H[i]>=2.35){ const hgt=0.28, wid=Math.min(len*0.9,sg[0].length*0.18+0.2), m=signMesh(sg[0],wid,hgt); m.rotation.x=Math.PI/2; m.position.set((x1+x2)/2,y1-(WT/2+0.008),H[i]-0.24); m.layers.set(1); wallG.add(m); }
+    if(n&&H[i]>=1.6&&len>=2.8){ const ww=Math.min(1.6,len*0.4), wg=new THREE.BoxGeometry(hor?ww:0.04,hor?0.04:ww,0.95), w=new THREE.Mesh(wg,fm(C.tint1)); w.userData.fill=true; fillMat(w); const wgr=new THREE.Group(); wgr.add(w,edgeObj(wg,wallLine));
+      const mg=new THREE.BoxGeometry(hor?0.03:0.05,hor?0.05:0.03,0.95); const mul=new THREE.Mesh(mg,fm(C.white)); mul.userData.fill=true; fillMat(mul); wgr.add(mul,edgeObj(mg,wallLine));
+      wgr.position.set((x1+x2)/2-n[0]*(WT/2+0.02),(y1+y2)/2-n[1]*(WT/2+0.02),1.05+0.475); wallG.add(wgr); } }); }
+// slab under the footprint
+(()=>{ const s=new THREE.Shape(); OUTLINE.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y)); s.closePath();
+  const g=new THREE.ExtrudeGeometry(s,{depth:0.24,bevelEnabled:false}); g.translate(0,0,-0.24); const m=new THREE.Mesh(g,[fm(C.tint1),fm(C.tint2)]); m.userData.fill=true; m.receiveShadow=true; scene.add(m); scene.add(edgeObj(g,wallLine)); })();
+// floors: planks (living, hallway), tiles (kitchen), small tiles (bathroom, laundry)
+function floorTex(kind,w,d){ const S=80, c=document.createElement('canvas'); c.width=Math.round(w*S); c.height=Math.round(d*S); const x=c.getContext('2d');
+  x.fillStyle=kind==='plank'?C.wood:kind==='tile'?'#FFFFFF':'#F6F6FA'; x.fillRect(0,0,c.width,c.height); x.strokeStyle=kind==='plank'?'#E3DBCF':'#E0E1EC'; x.lineWidth=2;
+  if(kind==='plank'){ const bw=0.22*S; for(let j=0;j*bw<c.height;j++){ x.beginPath(); x.moveTo(0,j*bw); x.lineTo(c.width,j*bw); x.stroke(); const off=(j*0.37%1)*1.4*S; for(let xx=off;xx<c.width;xx+=1.4*S){ x.beginPath(); x.moveTo(xx,j*bw); x.lineTo(xx,(j+1)*bw); x.stroke(); } } }
+  else { const t=(kind==='tile'?0.5:0.25)*S; for(let i=0;i<=c.width/t;i++){ x.beginPath(); x.moveTo(i*t,0); x.lineTo(i*t,c.height); x.stroke(); } for(let j=0;j<=c.height/t;j++){ x.beginPath(); x.moveTo(0,j*t); x.lineTo(c.width,j*t); x.stroke(); }
+    if(kind==='tile'){ x.fillStyle=C.tint3; for(let i=0;i<=c.width/t;i++) for(let j=0;j<=c.height/t;j++){ x.beginPath(); x.moveTo(i*t,j*t-6); x.lineTo(i*t+6,j*t); x.lineTo(i*t,j*t+6); x.lineTo(i*t-6,j*t); x.fill(); } } }
+  const tx=new THREE.CanvasTexture(c); tx.anisotropy=8; return tx; }
+ROOMS.forEach(([n,x0,y0,x1,y1,k])=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),new THREE.MeshLambertMaterial({map:floorTex(k,x1-x0,y1-y0)})); m.userData.fill=true; m.position.set((x0+x1)/2,(y0+y1)/2,0.002); m.receiveShadow=true; scene.add(m); });
+
+// ---------------- furniture ----------------
+// living room: sofa against the back wall, rug and coffee table, TV on the right wall, desk, side table, plants, curtains
+box(14.3,5.35,2.4,0.85,0.22,0,C.tint4); box(13.73,5.29,1.1,0.7,0.14,0.22,C.tint3); box(14.87,5.29,1.1,0.7,0.14,0.22,C.tint3); box(14.3,5.72,2.4,0.2,0.8,0,C.tint4);
+box(13.73,5.56,1.08,0.14,0.36,0.38,C.tint3); box(14.87,5.56,1.08,0.14,0.36,0.38,C.tint3); box(13.0,5.35,0.2,0.85,0.58,0,C.tint4); box(15.6,5.35,0.2,0.85,0.58,0,C.tint4);
+box(14.2,3.4,2.8,2.0,0.012,0,C.tint1); box(14.2,3.4,2.5,1.7,0.014,0,C.tint2); box(14.3,3.6,1.1,0.6,0.05,0.36,C.white); legs(14.3,3.6,1.1,0.6,0.36,C.wood); box(14.05,3.6,0.32,0.22,0.04,0.41,C.main); cyl(14.55,3.55,0.05,0.1,0.41,undefined,C.white);
+box(16.66,3.0,0.42,1.6,0.48,0,C.wood); box(16.86,3.0,0.05,1.45,0.82,0.56,C.deep); box(16.6,3.0,0.2,0.3,0.06,0.48,C.deep);
+box(12.1,5.62,1.1,0.55,0.05,0.74,C.wood); legs(12.1,5.62,1.1,0.55,0.74,C.wood); box(12.1,5.0,0.42,0.42,0.05,0.44,C.main); box(12.1,4.81,0.42,0.04,0.45,0.48,C.main); legs(12.1,5.0,0.42,0.42,0.44,C.deep);
+box(11.75,0.55,0.5,0.5,0.55,0,C.wood); cyl(11.75,0.55,0.05,0.3,0.55,0.05,C.deep); cyl(11.75,0.55,0.16,0.16,0.85,0.1,C.tint1);
+plant(16.55,5.55); plant(16.5,0.5,0.8); [1.4,4.6].forEach(y=>box(16.9,y,0.05,0.42,2.1,0.05,C.tint2));
+// kitchen + dining: counter with hob and sink on the back wall, upper cabinets, fridge, round table with four chairs
+box(8.3,5.65,3.6,0.62,0.86,0,C.white); box(8.3,5.65,3.64,0.66,0.04,0.86,C.tint3); for(let x=6.8;x<10.1;x+=0.6) vline(x,5.335,0.8,0.03);
+box(8.3,5.8,3.6,0.34,0.7,1.5,C.white); for(let x=6.8;x<10.1;x+=0.6) vline(x,5.625,0.66,1.52);
+box(10.56,5.6,0.75,0.75,1.9,0,C.tint1); hline(10.56,5.22,0.74,1.25); box(10.3,5.21,0.04,0.04,0.3,1.35,C.deep); box(10.3,5.21,0.04,0.04,0.3,0.85,C.deep);
+[[9.3,5.52],[9.6,5.52],[9.3,5.76],[9.6,5.76]].forEach(([x,y])=>cyl(x,y,0.09,0.012,0.9,undefined,C.deep));
+box(7.4,5.65,0.52,0.42,0.012,0.9,C.tint2); cyl(7.4,5.89,0.025,0.25,0.9); box(7.4,5.82,0.03,0.16,0.03,1.12); cyl(6.9,5.65,0.06,0.17,0.9,0.075,C.tint2); box(8.4,5.62,0.6,0.35,0.25,0.9,C.white);
+cyl(8.2,2.6,0.62,0.04,0.72,undefined,C.white); cyl(8.2,2.6,0.07,0.72,0); cyl(8.2,2.6,0.3,0.03,0); cyl(8.2,2.6,0.08,0.14,0.76,0.05,C.tint3);
+[[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx,dy])=>{ const x=8.2+dx*0.88, y=2.6+dy*0.88; box(x,y,0.42,0.42,0.04,0.44,C.main); box(x+dx*0.2,y+dy*0.2,dx?0.04:0.42,dy?0.04:0.42,0.45,0.48,C.main); legs(x,y,0.42,0.42,0.44,C.deep); });
+plant(6.0,5.6,0.8);
+// laundry room: washing machine with a round door, shelf with a basket, tall cabinet, fire extinguisher
+box(4.35,5.6,0.62,0.62,0.86,0,C.white); addShape(new THREE.TorusGeometry(0.2,0.035,10,32).rotateX(Math.PI/2),4.35,5.28,0.45,C.tint3); cyl(4.35,5.29,0.16,0.01,0.45-0.005,undefined,C.tint2); box(4.2,5.3,0.2,0.02,0.06,0.74,C.deep);
+box(4.35,5.8,1.3,0.32,0.03,1.4,C.wood); box(4.15,5.8,0.48,0.3,0.26,1.43,C.tint3); box(4.7,5.8,0.25,0.22,0.2,1.43,C.white);
+box(3.35,5.62,0.55,0.6,1.95,0,C.tint1); vline(3.35,5.31,1.85,0.05); cyl(5.35,5.75,0.08,0.45,0.12,undefined,'#EDB9B9'); box(5.35,5.85,0.1,0.06,0.12,0.4,C.deep);
+// bathroom: shower, toilet, washbasin cabinet with mirror, towel rail
+box(0.65,5.3,1.1,1.2,0.06,0,C.tint2); box(0.65,4.7,1.1,0.03,2.0,0.06,C.tint1); box(1.2,5.3,0.03,1.2,2.0,0.06,C.tint1); cyl(0.4,5.75,0.03,0.6,1.5,0.03,C.deep);
+box(2.25,5.85,0.48,0.18,0.78,0,C.white); cyl(2.25,5.55,0.21,0.4,0,0.17,C.white);
+box(0.3,3.3,0.5,0.9,0.8,0,C.white); box(0.3,3.3,0.42,0.6,0.012,0.8,C.tint2); box(0.07,3.3,0.03,0.7,0.8,1.15,C.tint1); box(2.85,4.9,0.05,0.6,0.03,1.1,C.deep); box(2.83,4.9,0.03,0.5,0.5,0.6,C.tint3);
+// hallway: shoe cabinet, coat rack, plant
+box(1.6,0.3,1.4,0.36,0.9,0,C.wood); box(1.6,0.3,1.44,0.4,0.03,0.9,C.tint3); cyl(3.3,0.3,0.03,1.7,0,0.03,C.deep); cyl(3.3,0.3,0.2,0.02,0); plant(0.45,0.45,0.7);
+// ---------------- one stream: "Tell me when you enter the laundry room." ----------------
+// the walk: living room (round the coffee table) -> dining -> hallway -> laundry room (respond) -> bathroom
+const PTS=[[15.6,1.4],[13.6,1.3],[12.2,2.2],[12.4,4.3],[14.3,4.4],[15.9,4.0],[16.0,2.6],[14.6,2.3],[12.6,2.6],[11.0,2.6],[9.6,1.1],[8.2,0.95],[6.6,1.1],[5.6,1.2],[4.4,1.2],[4.35,2.4],[4.3,3.4],[4.95,4.1],[4.4,4.75],[3.7,4.3],[3.0,3.75],[2.1,3.9],[1.5,4.3]];
+const SPEED=0.62, K=[]; { let t=0; PTS.forEach((p,i)=>{ if(i) t+=Math.hypot(p[0]-PTS[i-1][0],p[1]-PTS[i-1][1])/SPEED; K.push([+t.toFixed(2),p[0],p[1]]); }); }
+// where the robot looks, keyed to the walk's points (so the frames show furniture, not walls)
+const LK=[[0,14.3,5.0],[3,16.8,3.0],[5,14.3,3.6],[7,12.1,5.4],[9,8.2,2.6],[11,8.2,2.6],[12,5.0,1.2],[14,4.35,3.6],[15,4.35,5.6],[17,4.35,5.6],[18,3.35,5.6],[19,2.2,4.4],[21,2.25,5.7],[22,2.25,5.7]];
+const lookAt=t=>{ const T=LK.map(([i])=>K[i][0]); let j=0; while(j<LK.length-2&&T[j+1]<t) j++; const u=Math.max(0,Math.min(1,(t-T[j])/((T[j+1]-T[j])||1))), f=u*u*(3-2*u);
+  return [LK[j][1]+(LK[j+1][1]-LK[j][1])*f, LK[j][2]+(LK[j+1][2]-LK[j][2])*f]; };
+const mkK=(P,sp)=>{ const K=[]; let t=0; P.forEach((p,i)=>{ if(i) t+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1])/sp; K.push([+t.toFixed(2),p[0],p[1]]); }); return K; };
+// three robots, one request each: a room (scene), the starting point (camera), an object's direction (object)
+const KB=mkK([[9.9,3.9],[10.3,2.4],[9.6,1.0],[8.0,0.8],[6.6,1.4],[6.4,2.9],[7.0,4.2],[8.6,4.3],[9.9,3.9],[10.1,3.5]],0.5);
+const KC=mkK([[14.8,3.0],[15.3,3.0],[14.6,2.2],[13.4,1.6],[12.2,2.2],[12.0,3.6],[12.8,4.5]],0.45);
+const TV=[16.65,3.0];
+const EPS=[{id:'A',task:'Place Entry',lvl:'Scene',lc:SCN,color:SCN,req:['“Tell me when you enter','the laundry room.”'],short:'in the laundry room',K,look:lookAt,tag:'enter the laundry room'},
+  {id:'B',task:'Origin Return',lvl:'Camera',lc:CAM,color:CAM,req:['“Tell me when I am','back here.”'],short:'back at the start',K:KB,look:null,tag:'back where I started'},
+  {id:'C',task:'Object Direction',lvl:'Object',lc:OBJ,color:OBJ,req:['“Tell me when the TV','is behind me.”'],short:'the TV is behind',K:KC,look:t=>t<3.2?TV:null,tag:'the TV is behind me'}];
+function mkPos(K){ return t=>{ t=Math.max(0,Math.min(K[K.length-1][0],t)); let i=0; while(i<K.length-2&&K[i+1][0]<t) i++; const u=(t-K[i][0])/(K[i+1][0]-K[i][0]);
+  const p=j=>K[Math.max(0,Math.min(K.length-1,j))]; const cr=(a,b,c,d)=>0.5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u*u*u);
+  return {x:cr(p(i-1)[1],p(i)[1],p(i+1)[1],p(i+2)[1]),y:cr(p(i-1)[2],p(i)[2],p(i+1)[2],p(i+2)[2])}; }; }
+EPS.forEach(e=>{ e.T=e.K[e.K.length-1][0]; e.pos=mkPos(e.K);
+  e.at=t=>{ const p=e.pos(t), a=e.pos(Math.max(0,t-0.25)), b=e.pos(Math.min(e.T,t+0.25)), L=(e.look&&e.look(t))||[p.x+(b.x-a.x)*4,p.y+(b.y-a.y)*4]; let tx=b.x-a.x, ty=b.y-a.y, tn=Math.hypot(tx,ty)||1, lx=L[0]-p.x, ly=L[1]-p.y, ln=Math.hypot(lx,ly)||1;
+    return {x:p.x,y:p.y,yaw:Math.atan2(0.25*ty/tn+0.75*ly/ln,0.25*tx/tn+0.75*lx/ln)}; }; });
+// the condition: the robot is inside the laundry room
+EPS[0].cond=t=>{ const p=EPS[0].pos(t); return p.x>3.08&&p.x<5.52&&p.y>2.5&&p.y<6; };
+EPS[1].cond=t=>{ const e=EPS[1], s0=e.pos(0); let far=0; for(let u=0;u<=t;u+=0.25){ const q=e.pos(u); far=Math.max(far,Math.hypot(q.x-s0.x,q.y-s0.y)); } const q=e.pos(t); return far>=2.5&&Math.hypot(q.x-s0.x,q.y-s0.y)<0.7; };
+EPS[2].cond=t=>{ const s=EPS[2].at(t); let a=Math.atan2(TV[1]-s.y,TV[0]-s.x)-s.yaw; a=Math.atan2(Math.sin(a),Math.cos(a)); return Math.abs(a)>135*Math.PI/180; };
+// the laundry room's furniture, washed with a light tint of the task colour
+(()=>{ const tint=(c,k)=>new THREE.Color('#ffffff').lerp(new THREE.Color(c),k);
+  EPS.forEach(e=>{ e.hint={b:new THREE.MeshBasicMaterial({color:tint(e.color,0.32),polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),
+    l:new THREE.MeshLambertMaterial({color:tint(e.color,0.38)}), d:new THREE.MeshBasicMaterial({color:e.color,transparent:true,opacity:0.32,depthWrite:false})}; });
+  furn.children.forEach(g=>{ const p=g.position; if(p.x>3.05&&p.x<5.55&&p.y>2.45){ const m=g.children[0]; /* tint off (user 2026-12-17) */ } }); })();
+EPS.forEach(e=>{ e.ts=null; e.te=null; for(let t=0;t<=e.T;t++){ const c=e.cond(t); if(c&&e.ts===null) e.ts=t; if(e.ts!==null&&e.te===null&&!c) e.te=t-1; } if(e.te===null) e.te=Math.floor(e.T); e.tr=e.ts; });
+// six frames: start, round the coffee table, the dining table, the hallway, the first second in the laundry room, the bathroom
+EPS.forEach((e,j)=>{ const at=i=>Math.round(K[i][0]); e.lt=j?[0]:[0,at(4),at(10),at(14),e.tr,at(21)]; });
+// ---------------- overlays (layer 1): paths and cameras ----------------
+const ov=new THREE.Group(); scene.add(ov); const walk=new THREE.Group(); ov.add(walk); const ghosts=new THREE.Group(); ov.add(ghosts);
+const L1=o=>{ o.traverse(c=>{ c.layers.set(1); if(c.material) (Array.isArray(c.material)?c.material:[c.material]).forEach(m=>{ m.fog=false; }); }); return o; };
+const HF=67*Math.PI/180; let PATHR=0.07, CONE=1.4, CH=1.3;
+function buildPaths(){ walk.clear(); EPS.forEach(e=>{ const pts=[]; for(let t=0;t<=e.T+1e-6;t+=0.1){ const p=e.pos(t); pts.push(new THREE.Vector3(p.x,p.y,0.05)); } const cv=new THREE.CatmullRomCurve3(pts), n=Math.round(e.T*14);
+    const halo=new THREE.Mesh(new THREE.TubeGeometry(cv,n,PATHR*0.75+0.11,10,false),new THREE.MeshBasicMaterial({color:new THREE.Color(e.color).lerp(new THREE.Color('#ffffff'),0.2),transparent:true,opacity:0.16,depthWrite:false,blending:THREE.AdditiveBlending})); halo.renderOrder=9; walk.add(halo); e.tubes=[halo];
+    // time gradient: pale task colour at t = 0, full task colour at the end
+    const c1=new THREE.Color(e.color).lerp(new THREE.Color('#ffffff'),0.28), c0=new THREE.Color(e.color).lerp(new THREE.Color('#0C1222'),0.6), tg=new THREE.TubeGeometry(cv,n,PATHR*0.6,10,false), nv=tg.attributes.position.count, cc=new Float32Array(nv*3);
+    for(let v=0;v<nv;v++){ const f=Math.pow(Math.floor(v/11)/n,0.9), q=c0.clone().lerp(c1,f); cc.set([q.r,q.g,q.b],3*v); } tg.setAttribute('color',new THREE.BufferAttribute(cc,3));
+    const tube=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.95})); tube.renderOrder=10; walk.add(tube); e.tubes.push(tube); e.cones=[];
+    for(let t=1.8;t<e.T-0.6;t+=2.6){ const a=e.pos(t), b=e.pos(t+0.3), sc=PATHR/0.07; const c=new THREE.Mesh(new THREE.ConeGeometry(0.1*sc,0.26*sc,24),new THREE.MeshBasicMaterial({color:c0.clone().lerp(c1,Math.pow(t/e.T,0.9)),transparent:true,opacity:1}));
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(b.x-a.x,b.y-a.y,0).normalize()); c.position.set(a.x,a.y,0.07); c.renderOrder=11; c.userData.t=t; e.cones.push(c); walk.add(c); } }); L1(walk); }
+// the wireframe robot of the earlier teaser (white body with indigo edges, a band and visor in the task colour, a camera frustum on its head)
+function makeWireRobot(col,op,front){ const g=new THREE.Group(); const T=op<1, W=new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:op,depthWrite:!T}), M=new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:op,depthWrite:!T}), D=new THREE.MeshLambertMaterial({color:C.deep,transparent:true,opacity:op,depthWrite:!T}), rl=LM(C.line,1.6,Math.max(0.25,op));
+  const add=(geo,m,x,y,z,edge)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.renderOrder=front?13:12; o.castShadow=!T; g.add(o); if(edge){ const l=edgeObj(geo,rl); l.position.set(x,y,z); l.renderOrder=14; g.add(l); } return o; };
+  add(cylY(0.26,0.26,0.1,32),D,0,0,0.06); [[0.12,0.27],[0.12,-0.27],[-0.12,0.27],[-0.12,-0.27]].forEach(([x,y])=>add(new THREE.CylinderGeometry(0.07,0.07,0.05,20),D,x,y,0.07));
+  add(new THREE.BoxGeometry(0.42,0.36,0.44),W,0,0,0.36,true); add(new THREE.BoxGeometry(0.43,0.37,0.07),M,0,0,0.3);
+  add(cylY(0.05,0.05,0.12,16),D,0,0,0.64); add(new THREE.BoxGeometry(0.36,0.32,0.26),W,0,0,0.83,true); add(new THREE.BoxGeometry(0.02,0.26,0.16),M,0.185,0,0.83);
+  const eye=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:op}); [-0.055,0.055].forEach(y=>add(new THREE.SphereGeometry(0.028,14,10),eye,0.198,y,0.85));
+  add(cylY(0.012,0.012,0.18,8),D,0,0,1.05); add(new THREE.SphereGeometry(0.05,18,12),M,0,0,1.16);
+  const d=front?0.7:0.5, a=Math.tan(HF/2)*d, b=a*0.75, o=new THREE.Vector3(0.2,0,0.83), cor=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([p,q])=>new THREE.Vector3(o.x+d,p*a,o.z+q*b));
+  const pts=[]; cor.forEach(p=>pts.push(o,p)); for(let k=0;k<4;k++) pts.push(cor[k],cor[(k+1)%4]); const arr=[]; pts.forEach(p=>arr.push(p.x,p.y,p.z));
+  const fl=FAT?new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(arr),LM(col,front?2.6:1.6,Math.max(0.3,op))):new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op})); fl.renderOrder=14; g.add(fl);
+  const ff=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([cor[0],cor[1],cor[2],cor[0],cor[2],cor[3]]),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.25*op,side:THREE.DoubleSide,depthWrite:false})); ff.renderOrder=12; g.add(ff);
+  g.scale.setScalar(1.2); return g; }
+// embodied agent: a minimal robot (capsule body, round head, visor and band in the task colour) with a small fading view cone;
+// one robot per frame time, as after-images: older ones fainter, the responding one solid
+let BOT=1.0;
+function viewCone(col,len,a0){ const r=len*Math.tan(30*Math.PI/180), c=new THREE.Color(col), cg=new THREE.ConeGeometry(r,len,40,5,true); cg.translate(0,-len/2,0); cg.rotateZ(Math.PI/2); cg.rotateY(0.14);
+  const P=cg.attributes.position, A=new Float32Array(P.count*4); for(let i=0;i<P.count;i++){ const d=Math.hypot(P.getX(i),P.getY(i),P.getZ(i))/Math.hypot(len,r); A.set([c.r,c.g,c.b,a0*Math.pow(Math.max(0,1-d),1.3)],4*i); }
+  cg.setAttribute('color',new THREE.BufferAttribute(A,4)); const m=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=12; return m; }
+function makeBot(col,op,big){ const g=new THREE.Group(), solid=op>=1, M=(c)=>new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:op,depthWrite:solid});
+  const add=(geo,c,x,y,z)=>{ const m=new THREE.Mesh(geo,M(c)); m.position.set(x,y,z); m.renderOrder=solid?14:13; g.add(m); return m; };
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.27,32),new THREE.MeshBasicMaterial({color:'#20233d',transparent:true,opacity:0.12*op,depthWrite:false})); sh.position.z=0.012; sh.renderOrder=12; g.add(sh);
+  const body=new THREE.CapsuleGeometry(0.2,0.3,8,24); body.rotateX(Math.PI/2); add(body,'#ffffff',0,0,0.37);
+  const band=new THREE.TorusGeometry(0.203,0.028,10,40); add(band,col,0,0,0.44);
+  add(new THREE.CylinderGeometry(0.05,0.05,0.08,16).rotateX(Math.PI/2),'#d9dbe6',0,0,0.75);
+  add(new THREE.SphereGeometry(0.17,28,20),'#ffffff',0,0,0.9);
+  const vis=new THREE.SphereGeometry(0.172,28,12,-0.75,1.5,1.15,0.75); add(vis,col,0,0,0.9);  // visor band on the front of the head
+  add(new THREE.CylinderGeometry(0.01,0.01,0.12,8).rotateX(Math.PI/2),'#9a9db6',0,0,1.12); add(new THREE.SphereGeometry(0.035,14,10),col,0,0,1.19);
+  const vc=viewCone(col,CONE*0.75*(big?1.1:1),(big?0.7:0.5)*op); vc.position.set(0.16,0,0.9); g.add(vc);
+  g.scale.setScalar(BOT*(big?1.12:1)); return g; }
+// other agent markers: 'icon' = a flat badge drawn in 2D (plus a view cone and a dashed stem in 3D); 'orb' = a white sphere with a ring in the task colour
+let AGENT='icon'; const AZ=()=>1.05*BOT;
+function makeStem(col,op,z){ const g=new THREE.Group(); const st=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0.06),new THREE.Vector3(0,0,z)]),new THREE.LineDashedMaterial({color:col,dashSize:0.08,gapSize:0.06,transparent:true,opacity:0.85*op})); st.computeLineDistances(); st.renderOrder=12; g.add(st);
+  const dot=new THREE.Mesh(new THREE.CircleGeometry(0.1,24),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op})); dot.position.z=0.13; dot.renderOrder=13; g.add(dot); return g; }
+function makeIconBase(col,op,big){ const g=new THREE.Group(), z=AZ(); g.add(makeStem(col,op,z)); const vc=viewCone(col,CONE*(big?1.1:0.95),(big?0.75:0.5)*op); vc.position.set(0,0,z); g.add(vc); return g; }
+function makeOrb(col,op,big){ const g=makeIconBase(col,op,big), z=AZ(), solid=op>=1, r=(big?0.2:0.16)*BOT;
+  const sp=new THREE.Mesh(new THREE.SphereGeometry(r,32,22),new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:op,depthWrite:solid})); sp.position.z=z; sp.renderOrder=14; g.add(sp);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.18,r*0.13,12,48),new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:op,depthWrite:solid})); ring.position.z=z; ring.renderOrder=14; g.add(ring);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(r*0.42,20,14),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op})); eye.position.set(r*0.72,0,z); eye.renderOrder=15; g.add(eye); return g; }
+function buildCams(){ ghosts.clear(); if(false) EPS.forEach(e=>e.lt.forEach((t,k)=>{ const big=t===e.tr, op=t===e.tr?1:0.55, s=e.at(t);
+    const g=AGENT==='robot'?makeBot(e.color,op,big):AGENT==='orb'?makeOrb(e.color,op,big):makeIconBase(e.color,op,big); g.position.set(s.x,s.y,0); g.rotation.z=s.yaw; g.userData.e=e; g.userData.t=t; ghosts.add(g); }));
+  EPS.forEach(e=>{ const g=makeWireRobot(e.color,1,true); g.scale.multiplyScalar(1.35); g.userData.mov=e; e.mov=g; ghosts.add(g);
+    // where it is looking: a lit wedge on the floor in its colour, brightest at the robot and fading with distance
+    const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), gr=x.createRadialGradient(128,128,0,128,128,128), col=new THREE.Color(e.color).lerp(new THREE.Color('#ffffff'),0.25).getStyle();
+    gr.addColorStop(0,col.replace('rgb','rgba').replace(')',',0.75)')); gr.addColorStop(0.7,col.replace('rgb','rgba').replace(')',',0.22)')); gr.addColorStop(1,col.replace('rgb','rgba').replace(')',',0)'));
+    x.fillStyle=gr; x.fillRect(0,0,256,256);
+    const fan=new THREE.Mesh(new THREE.CircleGeometry(3.2,48,-0.55,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+    fan.renderOrder=8; fan.layers.set(1); e.fan=fan; scene.add(fan); }); L1(ghosts); }
+const labelZ=()=>!ghosts.visible?0.06:AGENT==='robot'?1.32*BOT:AZ()+0.02;
+// the flat robot badge (2D): a disc in the task colour with a white robot face
+function botBadge(x,y,col,op,big,RR){ const R=RR||(big?25:20), k=R/20;
+  const gy=6.6*k; y+=0; return `<g opacity="${op}"><circle cx="${x}" cy="${y}" r="${R+3}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${R}" fill="${col}"/><g transform="translate(0 ${gy})">`+
+    `<line x1="${x}" y1="${y-11*k}" x2="${x}" y2="${y-15*k}" stroke="#fff" stroke-width="${2*k}" stroke-linecap="round"/><circle cx="${x}" cy="${y-16*k}" r="${2.2*k}" fill="#fff"/>`+
+    `<rect x="${x-10*k}" y="${y-10*k}" width="${20*k}" height="${15*k}" rx="${4.5*k}" fill="#fff"/><circle cx="${x-4.2*k}" cy="${y-3*k}" r="${2.2*k}" fill="${col}"/><circle cx="${x+4.2*k}" cy="${y-3*k}" r="${2.2*k}" fill="${col}"/>`+
+    `<rect x="${x-4*k}" y="${y+1.5*k}" width="${8*k}" height="${1.8*k}" rx="${0.9*k}" fill="${col}"/><rect x="${x-13*k}" y="${y-5*k}" width="${2.4*k}" height="${6*k}" rx="${1.2*k}" fill="#fff"/><rect x="${x+10.6*k}" y="${y-5*k}" width="${2.4*k}" height="${6*k}" rx="${1.2*k}" fill="#fff"/></g></g>`; }
+buildPaths(); buildCams();
+
+// ---------------- the agent's own view: frames rendered from each walk ----------------
+// rendered in the current scene style (wireframe frames for the wireframe scene); full-height walls, no overlays
+const EGO=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); EGO.setSize(400,300); EGO.shadowMap.enabled=true; EGO.shadowMap.type=THREE.PCFSoftShadowMap;
+const EC=new THREE.PerspectiveCamera(56,4/3,0.05,60); EC.up.set(0,0,1); EC.layers.set(0);
+function egoFrames(){ const big=BIG.visible; EGO.setClearColor(STYLE==='code'?'#0C0E20':'#ffffff'); EGO.shadowMap.enabled=STYLE==='sketch';
+  buildWalls(2.5,'uniform'); BIG.visible=false; if(FAT) LMS.forEach(m=>m.resolution.set(400,300));
+  EPS.forEach(e=>{ e.img={}; for(let t=0;t<=Math.floor(e.T);t++){ const s=e.at(t), p=-0.18; EC.position.set(s.x,s.y,1.5); EC.lookAt(s.x+Math.cos(s.yaw)*Math.cos(p),s.y+Math.sin(s.yaw)*Math.cos(p),1.5+Math.sin(p)); updateSil(EC.position); EGO.render(scene,EC); e.img[t]=EGO.domElement.toDataURL('image/jpeg',0.92); } });
+  if(FAT) LMS.forEach(m=>m.resolution.set(GW,GH)); BIG.visible=big; buildWalls(); updateSil(cam.position); }
+
+
+// ---------------- 2D layout ----------------
+const chip=(c,txt,x,y,fs=15)=>`<rect x="${x}" y="${y-fs-2}" width="${txt.length*fs*0.62+18}" height="${fs+10}" rx="${(fs+10)/2}" fill="${c}"/><text x="${x+9}" y="${y+1}" font-size="${fs}" font-weight="700" fill="#fff">${txt}</text>`;
+function proj(x,y,z){ const v=new THREE.Vector3(x,y,z).project(cam); return [GX+(v.x+1)/2*GW,GY+(1-v.y)/2*GH]; }
+let LABELS=true, ONLY=false;
+const winCol=(e,t)=>t<e.ts?PRE:t<=e.te?MAIN:DEL;
+const FW=344, FH=258, GAP=19, R2=712+TOP, R3=2000, CELL=700, GUT=30, MARG=20;
+// row 2 (the three task cells: title, request, frames, robot answers) as an SVG string; frame images are placed separately at e.fx
+function row2Svg(T){ let s='';
+  // ---- row 2: one lane: the task and its request on the left, the streaming frames on the right ----
+  EPS.forEach(e=>{ const n=e.lt.length, fw=n*FW+(n-1)*GAP, x0=(2200-fw)/2, L=MARG, y0=R2+10; e.lane=[x0-10,2200-MARG]; e.fx={};
+    s+=`<g id="${e.id}_cell"><g id="${e.id}_title"></g>`;
+    s+=`<g id="${e.id}_request"></g>`;
+    const fy=R2+62;
+    s+=`<g id="${e.id}_frames">`+((ROW2_FRAMES&&ROW2_FRAMES[e.id])||'')+`</g><g id="${e.id}_answers">`;
+    e.lt.forEach((t,k)=>{ const x=x0+k*(FW+GAP); e.fx[t]=[x,fy];
+      const ty=fy+FH+VB+12; s+=`<g class="anim" data-e="${e.id}" data-t="${t}">`;
+      s+=`<circle cx="${x+26}" cy="${fy+26}" r="19" fill="${e.color}" stroke="#fff" stroke-width="3"/><text x="${x+26}" y="${fy+34}" text-anchor="middle" font-size="23" font-weight="700" fill="#fff">${k+1}</text>`;
+      s+=`<rect x="${x+FW-74}" y="${fy+FH-40}" width="64" height="30" rx="6" fill="rgba(20,22,28,0.62)"/><text x="${x+FW-42}" y="${fy+FH-18}" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">${t} s</text>`;
+      s+=`</g><g class="ans" data-e="${e.id}" data-t="${t}" style="opacity:0;transition:opacity .35s">`;
+      const say=t===e.tr?'Respond ✓':'wait', bw=t===e.tr?226:124, rr=30, gw=2*rr+8+bw, gx=x+FW/2-gw/2, cy=ty+25, rx=gx+rr, bx=gx+2*rr+8;
+      s+=botBadge(rx,cy,e.color,t>e.tr?0.55:1,false,rr);
+      if(t!==e.tr) s+=`<path d="M${bx+1},${cy-7} L${bx-8},${cy} L${bx+1},${cy+7}" fill="${T.bg}" stroke="${T.ws}" stroke-width="2" stroke-linejoin="round"/><rect x="${bx}" y="${ty}" width="${bw}" height="50" rx="25" fill="${T.bg}" stroke="${T.ws}" stroke-width="2"/><path d="M${bx+1.2},${cy-3.6} L${bx+1.2},${cy+3.6}" stroke="${T.bg}" stroke-width="3"/><text x="${bx+bw/2}" y="${ty+37}" text-anchor="middle" font-size="34" fill="${T.wt}">${say}</text>`;
+      else s+=`<path d="M${bx+1},${cy-7} L${bx-8},${cy} L${bx+1},${cy+7} Z" fill="${e.color}"/><rect x="${bx}" y="${ty}" width="${bw}" height="50" rx="25" fill="${e.color}"/><text x="${bx+bw/2}" y="${ty+37}" text-anchor="middle" font-size="34" font-weight="700" fill="#fff">${say}</text>`;
+      s+='</g>'; }); s+='</g></g>'; });
+  return s; }
+let ROW2_FRAMES=null;   // set during the export: frame SVGs to place inside each cell group
+const THEME=()=>STYLE==='code'?{bg:'#0C0E20',ink:'#E8E9F5',sub:'#9A9FBB',desc:'#C3C6DD',line:'#262A50',av:'#252949',avf:'#A9ABD6',bub:'#1B1E3B',ws:'#4A4F7A',wt:'#A2A6C2',done:'#555A7E'}:{bg:'#ffffff',ink:INK,sub:'#5f6672',desc:'#3c424c',line:'#e3e6ec',av:'#E7E8F2',avf:'#7D7F9C',bub:'#F0F1F7',ws:'#b9bdc6',wt:'#7a808a',done:'#b0b4bc'};
+function drawStatic(){ const T=THEME();
+  let s='<g font-family="Arial, Helvetica, sans-serif">';
+  EPS.forEach(e=>e.fx={});
+  // ---- row 3: temporal windows, shared by every task ----
+  const AX0=130, P1=820, T1=1260, D1=1760, Y=R3+84; s+='<g id="row3" style="transition:opacity .7s ease, transform .7s ease">';
+  s+=`<line x1="36" y1="${R3}" x2="2164" y2="${R3}" stroke="${T.line}" stroke-width="1.5"/><text x="36" y="${R3+40}" font-size="30" font-weight="700" fill="${T.ink}">When to respond <tspan font-size="25" font-weight="400" fill="${T.sub}">· frame borders above use the same colours</tspan></text>`;
+  s+=`<path d="M${AX0},${Y} l0,58" stroke="${T.ink}" stroke-width="2.5"/><text x="${AX0}" y="${Y+86}" font-size="22" fill="${T.ink}">request</text>`;
+  s+=`<rect x="${AX0}" y="${Y}" width="${P1-AX0}" height="46" fill="${PRE}"/><rect x="${P1}" y="${Y}" width="${T1-P1}" height="46" fill="${MAIN}"/><rect x="${T1}" y="${Y}" width="${D1-T1}" height="46" fill="${DEL}"/>`;
+  s+=`<path d="M${P1},${Y-8} l0,-8 l${T1-P1},0 l0,8" stroke="${MAIN}" stroke-width="2" fill="none"/><text x="${(P1+T1)/2}" y="${Y-30}" text-anchor="middle" font-size="22" font-weight="700" fill="${MAIN}">condition holds</text>`;
+  s+=`<line x1="${D1}" y1="${Y}" x2="${D1}" y2="${Y+58}" stroke="${T.ink}" stroke-width="2"/><text x="${D1}" y="${Y+86}" text-anchor="middle" font-size="22" fill="${T.ink}">stream ends</text>`;
+  [[AX0,P1,'Premature','✗ responds before the condition holds'],[P1,T1,'Timely','✓ responds while it holds'],[T1,D1,'Delayed','✗ responds after it stopped holding']].forEach(([a,b,n,d])=>{
+    s+=`<text x="${(a+b)/2}" y="${Y+32}" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">${n}</text><text x="${(a+b)/2}" y="${Y+86}" text-anchor="middle" font-size="23" fill="${T.desc}">${d}</text>`; });
+  // Miss: a bar like the other segments, in a light grey (#6B7280 at about 35%)
+  { const mx0=D1+40, mx1=2200-MARG, MISS='#C9CCD3'; s+=`<rect x="${mx0}" y="${Y}" width="${mx1-mx0}" height="46" fill="${MISS}"/><text x="${(mx0+mx1)/2}" y="${Y+32}" text-anchor="middle" font-size="26" font-weight="700" fill="#4B5563">Miss</text><text x="${(mx0+mx1)/2}" y="${Y+86}" text-anchor="middle" font-size="23" fill="${T.desc}">✗ never responds</text>`; }
+  s+='</g></g>'; $('tl').innerHTML=s; $('frames').innerHTML='';
+  if(false) EPS.forEach(e=>e.lt.forEach(t=>{ const im=document.createElement('img'); im.className='fr'; im.src=e.img[t]; im.alt=`stream ${e.id} at ${t} s`; im.classList.add('anim'); im.dataset.e=e.id; im.dataset.t=t; const [x,y]=e.fx[t];
+    Object.assign(im.style,{left:x+'px',top:y+'px',width:FW+'px',height:FH+'px',borderRadius:'6px'}); im.style.outline=`3px solid ${winCol(e,t)}`; $('frames').appendChild(im); })); }
+let FANS=false, CMODE='path', TGRAD=true, WFANS=false;   // connectors stop at the top edge of each lane   // connectors always end on the whole path
+const CROOM={A:'laundry room'};
+function hull2d(P){ const q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]), cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]), lo=[], up=[];
+  q.forEach(p=>{ while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p); });
+  for(let i=q.length-1;i>=0;i--){ const p=q[i]; while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p); }
+  return [lo,up]; } // two chains between the leftmost and the rightmost point
+// connector from each lane up to the scene; its top end is (1) the response camera, (2) the whole path, or (3) the stream's room
+function fanSvg(){ let d='<defs>', g='';
+  EPS.forEach((e,i)=>{ if(!e.lane) return; const [L,R]=e.lane, yb=R2+2; let pts;
+    if(CMODE==='response'){ const r=e.at(e.tr); pts=[proj(r.x,r.y,labelZ())]; }
+    else if(CMODE==='path'){ pts=[]; for(let t=0;t<=e.T+1e-6;t+=0.25){ const p=e.pos(t); pts.push(proj(p.x,p.y,0.05)); } }
+    else { const rm=ROOMS.find(r=>r[0]===CROOM[e.id]); pts=[[rm[1],rm[2]],[rm[3],rm[2]],[rm[3],rm[4]],[rm[1],rm[4]]].map(([x,y])=>proj(x,y,0)); }
+    let top, path;
+    if(pts.length===1){ const [px,py]=pts[0], k=(yb-py)*0.55; top=py;
+      path=`M${L},${yb} C${L},${yb-k} ${px},${py+k*0.5} ${px},${py} C${px},${py+k*0.5} ${R},${yb-k} ${R},${yb} Z`; }
+    else { const [lo,up]=hull2d(pts), avg=c=>c.reduce((a,p)=>a+p[1],0)/c.length; let cap=avg(lo)<avg(up)?lo:up.slice().reverse(); // the chain over the top, left to right
+      const A=cap[0], Z=cap[cap.length-1], k=(yb-Math.min(A[1],Z[1]))*0.55; top=Math.min(...pts.map(p=>p[1]));
+      path=`M${L},${yb} C${L},${yb-k} ${A[0]},${A[1]+k*0.5} ${A[0]},${A[1]} `+cap.slice(1).map(p=>`L${p[0]},${p[1]}`).join(' ')+` C${Z[0]},${Z[1]+k*0.5} ${R},${yb-k} ${R},${yb} Z`; }
+    // one band: from the scene, through the whole lane (behind its title, request and frames), then narrowing onto the Timely part of the windows band
+    if(WFANS){ const yL=R2+12+88+FH+12+28+6, Y=R3+62, b0=820+16, b1=1260-16, k2=(Y-yL)*0.6, A0=path.indexOf(' C');
+      const capPart=path.slice(path.indexOf(' C')+1, path.lastIndexOf(' C')), ends=path.slice(path.lastIndexOf(' C')+1).replace(/ Z$/,'');
+      const band=`M${b0},${Y} C${b0},${Y-k2} ${L},${yL+k2} ${L},${yL} L${L},${yb} ${capPart} ${ends} L${R},${yL} C${R},${yL+k2} ${b1},${Y-k2} ${b1},${Y} Z`;
+      const span=Y-top, o=y=>Math.max(0,Math.min(1,(y-top)/span)).toFixed(4);
+      d+=`<linearGradient id="band${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${Y}"><stop offset="0" stop-color="${e.color}" stop-opacity="0.03"/><stop offset="${o(yb)}" stop-color="${e.color}" stop-opacity="0.34"/><stop offset="${o(yL)}" stop-color="${e.color}" stop-opacity="0.26"/><stop offset="1" stop-color="${MAIN}" stop-opacity="0.38"/></linearGradient>`;
+      g+=`<path d="${band}" fill="url(#band${i})"/>`; return; }
+    // vertical: strong at the frames, fading into the scene
+    d+=`<linearGradient id="fan${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${yb}" x2="0" y2="${top}"><stop offset="0" stop-color="${e.color}" stop-opacity="0.52"/><stop offset="0.55" stop-color="${e.color}" stop-opacity="0.26"/><stop offset="1" stop-color="${e.color}" stop-opacity="${CMODE==='response'?0.16:0.05}"/></linearGradient>`;
+    if(!TGRAD){ g+=`<path d="${path}" fill="url(#fan${i})"/>`; return; }
+    // time + depth in one elliptical radial gradient (no SVG mask, so Figma keeps it as it looks here): strongest just above the response frame,
+    // fading sideways along the frames (time) and upwards into the scene
+    const cx=e.fx&&e.fx[e.tr]?e.fx[e.tr][0]+FW/2:(L+R)/2, rx=Math.max(cx-L,R-cx)*1.08, ry=(yb-top)*1.02;
+    d+=`<radialGradient id="fanR${i}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${cx} ${yb}) scale(${rx} ${ry})"><stop offset="0" stop-color="${e.color}" stop-opacity="0.58"/><stop offset="0.42" stop-color="${e.color}" stop-opacity="0.3"/><stop offset="0.78" stop-color="${e.color}" stop-opacity="0.1"/><stop offset="1" stop-color="${e.color}" stop-opacity="0.03"/></radialGradient>`;
+    g+=`<path d="${path}" fill="url(#fanR${i})"/>`; });
+  return d+'</defs>'+g; }
+// room names, standing on top of each room's back wall
+const ROOMTAG=[['LIVING ROOM',1.25,5.5],['BATHROOM',4.25,7.5],['KITCHEN',8.5,7.0],['BEDROOM',13.75,8.5]];
+function roomTags(){ const z=(WMODE==='dollhouse'?WBACK:WUNI)+0.1, dark=STYLE==='code'; let o='';
+  ROOMTAG.forEach(([n,x,y])=>{ const [px,py]=proj(x,y,z), w=n.length*13.2+26;
+    o+=`<rect x="${px-w/2}" y="${py-32}" width="${w}" height="30" rx="6" fill="${dark?'#14173A':'#ffffff'}" stroke="${dark?'#4A4F8A':'#C9CAE3'}" stroke-width="1.5"/><text x="${px}" y="${py-11}" text-anchor="middle" font-size="17" font-weight="700" letter-spacing="2.5" fill="${dark?'#C9CBFF':'#4A4C80'}">${n}</text>`; });
+  return o; }
+function drawPins(){ $('fans').innerHTML=FANS?fanSvg():''; let o='<g font-family="Arial, Helvetica, sans-serif">';
+  if(LABELS) EPS.forEach(e=>{ // the same numbers as the frames, on the path where each frame was taken
+    if(e.tau<e.T-1e-6){ const m=e.at(e.tau), [mx,my]=proj(m.x,m.y,labelZ()); 
+      const ei=EPS.indexOf(e), k=HERO_MS<0?1:Math.max(0,Math.min(1,(HERO_MS-(INTRO+500+ei*1100))/450));
+      if(e.tau<e.tr-1e-6&&k>0){ const txt='“'+e.tag+'”', w=txt.length*9.6+64, sc=0.6+0.4*(1-Math.pow(1-k,3)), by=my-74;
+        o+=`<g opacity="${k}" transform="translate(${mx},${by+17}) scale(${sc}) translate(${-mx},${-(by+17)})"><rect x="${mx-w/2}" y="${by}" width="${w}" height="34" rx="17" fill="rgba(12,18,34,.82)" stroke="${e.color}" stroke-width="2"/>`+
+          `<circle cx="${mx-w/2+20}" cy="${by+13}" r="5" fill="#C9CCE8"/><path d="M${mx-w/2+11},${by+28} c1-6 5-9 9-9 s8 3 9 9z" fill="#C9CCE8"/>`+
+          `<text x="${mx+16}" y="${by+23}" text-anchor="middle" font-size="18" fill="#E7EAF3">${txt}</text></g>`; } }
+    // no per-frame markers any more (the stream below has many frames); only the response point is labelled
+    if(e.tau>=e.tr-1e-6){ const s0=e.at(e.tr); let [x,y]=proj(s0.x,s0.y,labelZ()); y-=6;
+      o+=`<path d="M${x-8},${y-16} l8,10 l8,-10z" fill="${e.color}"/><rect x="${x-70}" y="${y-50}" width="140" height="34" rx="17" fill="${e.color}"/><text x="${x}" y="${y-27}" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">Respond ✓</text>`; }
+    });
+  o+='</g>'; $('pins').innerHTML=o; }
+
+// ---------------- view, controls ----------------
+// ---- bottom row: the stream flows left to right into the model; each answer lands on the strip at the right ----
+const CY=1030, VX=1100, VIN=780, PX=95, STEP=2, CVW=340, CVH=255, X0=110, X1=2090, BY=1265;
+function placeVLM(){ const v=$('vlm'); v.style.top=CY+'px'; v.style.left=VX+'px'; const o=$('vout'); o.style.left=(VX+190)+'px'; o.style.top=(CY-20)+'px'; }
+const CONV=[]; function buildConveyor(){ const box=$('conv'); box.innerHTML=''; CONV.length=0; const e=EPS[0];
+  for(let t=0;t<=Math.floor(e.T);t+=STEP){ const im=document.createElement('img'); im.src=e.img[t]; im.className='cv'; box.appendChild(im); CONV.push({t,im}); }
+  e.samp=CONV.map(c=>c.t); e.respT=e.samp.find(t=>t>=e.ts&&t<=e.te); if(e.respT===undefined) e.respT=e.tr;
+  const X=t=>X0+t/e.T*(X1-X0), ws=e.ts-0.5, we=Math.min(e.T,e.te+0.5);
+  $('strip').innerHTML=`<div class="track" style="left:${X0}px;top:${BY-11}px;width:${X1-X0}px"><div class="seg pre" style="width:${(X(ws)-X0)}px"></div><div class="seg tim" style="width:${X(we)-X(ws)}px"></div><div class="seg del" style="flex:1"></div></div>`
+    +`<div class="zl pre" style="left:${(X0+X(ws))/2}px;top:${BY+26}px">Premature</div><div class="zl tim" style="left:${(X(ws)+X(we))/2}px;top:${BY+26}px">Timely</div><div class="zl del" style="left:${(X(we)+X1)/2}px;top:${BY+26}px">Delayed</div>`
+    +`<div class="tk" style="left:${X0}px;top:${BY-62}px">0 s</div><div class="tk" style="left:${X1}px;top:${BY-62}px">${Math.floor(e.T)} s</div><div class="now" id="nowb" style="left:${X0}px;top:${BY}px"></div>`
+    +e.samp.map(t=>`<i data-t="${t}" class="${t===e.respT?'r':''}" style="left:${X(t)}px;top:${BY}px"></i>`).join(''); }
+function drawConveyor(tau){ const e=EPS[0], walking=tau>=0;
+  CONV.forEach(c=>{ const d=c.t-tau; let x, sc=1, op=1;
+    // nothing before the stream starts; each frame arrives a few seconds ahead at the left, fades in, and slides into the model
+    const LEAD=8; if(!walking||d>LEAD){ c.im.style.display='none'; return; }
+    if(d>=0){ x=VIN-d*PX; op=Math.min(1,(LEAD-d)/2); } else { const q=Math.min(1,-d/0.9); x=VIN+(VX-VIN)*q; sc=1-0.7*q; op=1-q; }
+    const vis=x>-CVW && op>0.01; c.im.style.display=vis?'':'none'; if(!vis) return;
+    Object.assign(c.im.style,{left:(x-CVW*sc/2)+'px',top:(CY-CVH*sc/2)+'px',width:(CVW*sc)+'px',height:(CVH*sc)+'px',opacity:op,zIndex:String(1000-Math.round(Math.max(d,0)*10))});
+    c.im.classList.toggle('now',d<0.6&&d>-0.9); });
+  const seen=walking?e.samp.filter(t=>t<=tau):[], cur=seen[seen.length-1], out=$('vlmOut');
+  out.hidden=cur===undefined; if(cur!==undefined){ const r=cur>=e.respT; out.textContent=r?'Respond ✓':'wait'; out.classList.toggle('resp',r); }
+  $('vlm').classList.toggle('eat',walking&&seen.length>0&&tau-cur<0.35);
+  $('gear').style.transform=(walking&&seen.length&&tau-cur<0.35)?'scale(1.12)':'scale(1)'; $('gear').style.filter=(walking&&seen.length&&tau-cur<0.35)?'drop-shadow(0 0 10px rgba(92,94,163,.55))':'none'; $('strip').style.opacity=walking?1:0;
+  const vo=$('vout'); vo.classList.toggle('on',walking&&cur!==undefined); if(cur!==undefined){ const r=cur>=e.respT; vo.textContent=r?'Respond ✓':'wait'; vo.classList.toggle('resp',r); }
+  const nb=$('nowb'); if(nb) nb.style.left=(X0+Math.max(0,Math.min(e.T,tau))/e.T*(X1-X0))+'px';
+  document.querySelectorAll('#strip i').forEach(n=>n.classList.toggle('on',walking&&(+n.dataset.t)<=tau)); }
+function fit(){ const k=Math.min(1,$('wrap').clientWidth/2200); $('stage').style.transform=`scale(${k})`; $('wrap').style.height=(SH*k)+'px'; } addEventListener('resize',fit); fit();
+function setOnly(on){ ONLY=on; ov.visible=!on; ['tl','frames','pins','fans'].forEach(id=>$(id).style.display=on?'none':'');
+  [GX,GY,GW,GH]=on?[0,0,2200,SH]:[0,TOP,2200,700]; Object.assign($('gl').style,{left:GX+'px',top:GY+'px',width:GW+'px',height:GH+'px'});
+  renderer.setSize(GW,GH); cam.aspect=GW/GH; cam.updateProjectionMatrix(); LMS.forEach(m=>m.resolution&&m.resolution.set(GW,GH)); }
+const LAUND=[]; LAUND_C=[4.3,4.2];
+// the laundry room = where the condition holds: a soft timely-colour wash on its floor (scene view only, not in the robot's frames)
+ROOMS.forEach(([n,x0,y0,x1,y1])=>{ if(n!=='laundry room') return; const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0-0.08,y1-y0-0.08),new THREE.MeshBasicMaterial({map:zoneTex('#5C5EA3'),transparent:true,depthWrite:false}));
+  m.position.set((x0+x1)/2,(y0+y1)/2,0.012); m.renderOrder=2; m.layers.set(1); scene.add(m); LAUND.push([m.material,1]); });
+// ... and a faint timely-colour volume over the room, so its walls and furniture read in the same colour (scene view only)
+ROOMS.forEach(([n,x0,y0,x1,y1])=>{ if(n!=='laundry room') return; const h=2.3, v=new THREE.Mesh(new THREE.BoxGeometry(x1-x0-0.04,y1-y0-0.04,h),new THREE.MeshBasicMaterial({color:'#5C5EA3',transparent:true,opacity:0.10,depthWrite:false,side:THREE.DoubleSide}));
+  v.position.set((x0+x1)/2,(y0+y1)/2,h/2+0.02); v.renderOrder=3; v.layers.set(1); scene.add(v); LAUND.push([v.material,0.10]); });
+// room floors as finer grids
+ROOMS.forEach(([n,x0,y0,x1,y1])=>{ const pts=[]; for(let x=x0+0.5;x<x1-0.01;x+=0.5) pts.push(new THREE.Vector3(x,y0,0.004),new THREE.Vector3(x,y1,0.004)); for(let y=y0+0.5;y<y1-0.01;y+=0.5) pts.push(new THREE.Vector3(x0,y,0.004),new THREE.Vector3(x1,y,0.004));
+  FGRID.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),GRIDF)); });
+function setStyle(st){ STYLE=st; const wire=st!=='sketch', dark=st==='code';
+  scene.traverse(o=>{ if(o.userData&&o.userData.fill) fillMat(o); }); WGRID.visible=FGRID.visible=wire; BIG.visible=false;
+  FL.color.set(dark?'#9EA1FF':wire?'#2F3170':C.line); wallLine.color.set(dark?'#9EA1FF':wire?'#4E5096':C.line); if(FAT){ FL.linewidth=dark?1.3:wire?3.2:1.4; wallLine.linewidth=dark?1.3:wire?3.0:1.5; }
+  GRIDM.color.set(dark?'#33376E':'#C6C8E4'); GRIDF.color.set(dark?'#262A58':'#D4D6EC'); BIG.material.color.set(dark?'#1E2147':'#EAEBF4');
+  const bg=dark?'#0C0E20':'#ffffff'; renderer.setClearColor(bg); $('stage').style.background=bg; egoFrames(); drawStatic(); scene.fog=wire?new THREE.Fog(bg,26,60):null;
+  renderer.shadowMap.enabled=!wire&&$('sh').checked; scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); }
+setStyle('code');
+buildWalls(); drawStatic(); setOnly(false);
+// ---- hero layout: full window, camera framing the house on the right, slow continuous walk ----
+function heroLayout(){ GX=0; GY=0; GW=innerWidth; GH=innerHeight; renderer.setSize(GW,GH); cam.aspect=GW/GH; cam.setViewOffset(GW,GH,0,Math.round(GH*0.13),GW,GH); cam.updateProjectionMatrix(); LMS.forEach(m=>m.resolution&&m.resolution.set(GW,GH));
+  ['pins','tl','fans'].forEach(id=>{ const e=$(id); if(e) e.setAttribute('viewBox',`0 0 ${GW} ${GH}`); }); }
+renderer.setClearColor('#0C1222'); scene.fog=new THREE.Fog('#0C1222',26,60);
+cam.fov=26; ctl.enabled=false; const HT=new THREE.Vector3(8.5,2.7,0.0), TOPV=new THREE.Vector3(8.5,2.65,38), OBLQ=new THREE.Vector3(8.5,-17.6,18.0);
+function heroCam(ms){ const u=1   /* start straight in the oblique view (no top-view tilt) */, f=u*u*(3-2*u); cam.position.lerpVectors(TOPV,OBLQ,f);
+  // a slow drift: the view swings a few degrees around the house and breathes in and out
+  const sw=0.11*Math.sin(performance.now()/26000*2*Math.PI)*f, br=1+0.035*Math.sin(performance.now()/19000*2*Math.PI)*f, d=cam.position.clone().sub(HT);
+  d.applyAxisAngle(new THREE.Vector3(0,0,1),sw).multiplyScalar(br); cam.position.copy(HT).add(d);
+  cam.up.set(0,1-f,f).normalize(); cam.lookAt(HT); ctl.target.copy(HT); }
+heroLayout(); addEventListener('resize',heroLayout); fit=()=>{};
+ctl.addEventListener('end',()=>{ if(WMODE==='dollhouse') buildWalls(); }); ctl.addEventListener('change',()=>updateSil(cam.position)); updateSil(cam.position);
+// drag to look around the house (no zoom / pan, so the page still scrolls); after 4 s idle the view eases back
+ctl.enabled=true; ctl.enableZoom=true; ctl.enablePan=false; ctl.zoomSpeed=0.8; { const d=cam.position.distanceTo(ctl.target); ctl.minDistance=d*0.45; ctl.maxDistance=d*1.3; }
+// plain mouse wheel keeps scrolling the page; ctrl/cmd + wheel (and trackpad pinch, which sends ctrl) zooms
+$('gl').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)) e.stopPropagation(); },{capture:true}); ctl.rotateSpeed=1.6; ctl.minPolarAngle=0.25; ctl.maxPolarAngle=1.35;
+const HOME={p:cam.position.clone(), t:ctl.target.clone()}; let idle=null, back=null;
+renderer.domElement.style.cursor='grab'; renderer.domElement.style.touchAction='pan-y';
+ctl.addEventListener('start',()=>{ clearTimeout(idle); back=null; renderer.domElement.style.cursor='grabbing'; });
+ctl.addEventListener('end',()=>{ renderer.domElement.style.cursor='grab'; clearTimeout(idle); idle=setTimeout(()=>{ back={p0:cam.position.clone(),t0:performance.now()}; },4000); });
+function easeHome(now){ if(!back) return; const u=Math.min(1,(now-back.t0)/1400), f=u*u*(3-2*u); cam.position.lerpVectors(back.p0,HOME.p,f); ctl.target.copy(HOME.t); ctl.update(); updateSil(cam.position);
+  if(u>=1){ back=null; if(WMODE==='dollhouse') buildWalls(); } }
+const STILL=matchMedia('(prefers-reduced-motion: reduce)').matches, INTRO=200, REQ=4600, WALK=24000, HOLD=3000, CYCLE=INTRO+REQ+WALK+HOLD;
+// house alone -> each request bubble pops in (A, B, C) -> the walks -> hold
+function setTime(ms){ const W0=INTRO+REQ, p=Math.max(0,Math.min(1,(ms-W0)/WALK)), walking=ms>=W0;
+  // the request comes first; the house fades in two seconds later
+  $('gl').style.opacity=STILL?1:Math.max(0,Math.min(1,(ms-2300)/800));
+  const bq=$('bigq'); if(bq){ bq.classList.toggle('on',ms>=300); bq.classList.toggle('up',ms>=W0-150); }
+  ov.visible=walking; document.body.classList.toggle('hideov',ms<INTRO);
+  EPS.forEach((e,i)=>{ const u=Math.max(0,Math.min(1,(ms-INTRO-150-i*450)/380)), k=1-Math.pow(1-u,3);
+    ['_title','_request'].forEach(n=>{ const g=$(e.id+n); if(g){ g.style.opacity=k; g.style.transform=`translateY(${(1-k)*10}px)`; } }); });
+  EPS.forEach(e=>{ e.tau=walking?p*e.T:-1;
+    e.tubes.forEach(m=>{ const n=m.geometry.index.count; m.geometry.setDrawRange(0,Math.floor(p*n/6)*6); });
+    e.cones.forEach(c=>c.visible=c.userData.t+0.3<=e.tau); });
+  const lbl=$('pins'); if(lbl) lbl.style.opacity=walking?1:0; const fans=$('fans'); if(fans) fans.style.opacity=walking?1:0;
+  ghosts.children.forEach(g=>{ if(g.userData.mov){ const e=g.userData.mov, s=e.at(e.tau); g.position.set(s.x,s.y,0); g.rotation.z=s.yaw; g.visible=e.tau<e.T-1e-6; if(e.fan){ e.fan.position.set(s.x,s.y,0.03); e.fan.rotation.z=s.yaw; e.fan.visible=g.visible&&e.tau>=0; } }
+    else g.visible=g.userData.t<=g.userData.e.tau+1e-6; });
+  document.querySelectorAll('.anim').forEach(n=>{ const e=EPS.find(z=>z.id===n.dataset.e); n.style.opacity=e&&(+n.dataset.t)<=e.tau+1e-6?1:0; });
+  $('vlm').classList.toggle('on',ms>=INTRO+REQ-200); drawConveyor(STILL?EPS[0].T:EPS[0].tau);
+  spread(STILL?1e9:ms);
+  // the "when to respond" bar comes in once the robot has responded
+  const r3=$('row3'); if(r3) r3.style.display='none'; if(false){ const on=EPS.every(e=>e.tau>=(e.tr!==undefined?e.tr:e.ts)-1e-6); r3.style.opacity=on?1:0; r3.style.transform=on?'none':'translateY(14px)'; } }
+EPS.forEach(e=>e.tau=0);
+// the room named in the request lights up: a dashed beam runs from the word to the room, a ring opens there, and the room's colour fades in
+var LAUND_C; const NDOT=16; const HERO=true; var HERO_MS=-1;
+// the room named in the request lights up: the word glows, colour flows from it along a curve into the room, a ring opens there and the room fills
+function spread(ms){ if(HERO){ LAUND.forEach(([m,o])=>{ m.opacity=o*1.6; }); return; } const a=INTRO+2400, b=a+1200, c=b+900, P=$('beamP'), G=$('beamG'), D=$('beamD'), R=$('beamR'), R2=$('beamR2'), w=$('hlw');
+  const k=Math.max(0,Math.min(1,(ms-b+150)/800)); LAUND.forEach(([m,o])=>{ m.opacity=o*k; });
+  if(w) w.classList.toggle('glow',ms>=a&&ms<c+400);
+  if(!D.childElementCount) for(let i=0;i<NDOT;i++){ const d=document.createElementNS('http://www.w3.org/2000/svg','circle'); d.setAttribute('fill','#5C5EA3'); D.appendChild(d); }
+  const off=()=>{ P.setAttribute('d',''); G.setAttribute('d',''); R.setAttribute('r',0); R2.setAttribute('r',0); [...D.children].forEach(d=>d.setAttribute('r',0)); };
+  if(!w||ms<a||ms>c+700){ off(); return; }
+  const st=$('stage'), sr=st.getBoundingClientRect(), sc=sr.width/2200, wr=w.getBoundingClientRect(), x0=(wr.left+wr.width/2-sr.left)/sc, y0=(wr.bottom-sr.top)/sc+4;
+  const [x1,y1]=proj(LAUND_C[0],LAUND_C[1],0.05), mx=(x0+x1)/2-60, my=Math.min(y0,y1)-90, dpath=`M${x0},${y0} Q${mx},${my} ${x1},${y1}`;
+  P.setAttribute('d',dpath); G.setAttribute('d',dpath); const L=P.getTotalLength(), u=Math.max(0,Math.min(1,(ms-a)/1200)), e=1-Math.pow(1-u,2);
+  const fade=ms>c?Math.max(0,1-(ms-c)/700):1; P.setAttribute('stroke-dasharray',`${L*e} ${L}`); G.setAttribute('stroke-dasharray',`${L*e} ${L}`); P.style.opacity=fade*.8; G.style.opacity=fade;
+  [...D.children].forEach((d,i)=>{ const f=((ms-a)/900-i/NDOT*0.9); if(f<0||f>1.15){ d.setAttribute('r',0); return; } const q=Math.min(1,f), pt=P.getPointAtLength(L*q);
+    d.setAttribute('cx',pt.x); d.setAttribute('cy',pt.y); d.setAttribute('r',(4+5*(1-i/NDOT))*(f>1?Math.max(0,1-(f-1)/0.15):1)); d.setAttribute('fill-opacity',0.85*fade); });
+  const r=ms<b?0:Math.min(1,(ms-b)/900), r2=ms<b+250?0:Math.min(1,(ms-b-250)/900);
+  R.setAttribute('cx',x1); R.setAttribute('cy',y1); R.setAttribute('r',16+170*r); R.style.opacity=ms<b?0:Math.max(0,1-r);
+  R2.setAttribute('cx',x1); R2.setAttribute('cy',y1); R2.setAttribute('r',16+170*r2); R2.style.opacity=ms<b+250?0:Math.max(0,1-r2)*.7; }
+placeVLM(); buildConveyor();
+
+// ================= endless mode: robots keep receiving random spatial requests and answer each one =================
+ov.visible=false; walk.visible=false; ghosts.visible=true; EPS.forEach(e=>{ if(e.mov) e.mov.visible=false; if(e.fan) e.fan.visible=false; });
+LAUND.forEach(([m])=>m.opacity=0);
+const NAV=(()=>{ const CS=0.2, NX=85, NY=30, B=new Uint8Array(NX*NY);
+  const block=(x0,y0,x1,y1)=>{ for(let j=Math.max(0,Math.floor(y0/CS));j<=Math.min(NY-1,Math.floor(y1/CS));j++) for(let i=Math.max(0,Math.floor(x0/CS));i<=Math.min(NX-1,Math.floor(x1/CS));i++) B[j*NX+i]=1; };
+  WALLS.forEach(([x1,y1,x2,y2])=>block(Math.min(x1,x2)-0.3,Math.min(y1,y2)-0.3,Math.max(x1,x2)+0.3,Math.max(y1,y2)+0.3));
+  furn.children.forEach(g=>{ const bb=new THREE.Box3().setFromObject(g); if(!isFinite(bb.min.x)||bb.max.z<0.25) return; if((bb.max.x-bb.min.x)*(bb.max.y-bb.min.y)>9) return; block(bb.min.x-0.25,bb.min.y-0.25,bb.max.x+0.25,bb.max.y+0.25); });
+  const free=(x,y)=>{ const i=Math.floor(x/CS), j=Math.floor(y/CS); return i>=0&&j>=0&&i<NX&&j<NY&&!B[j*NX+i]; };
+  function path(ax,ay,bx,by){ const si=Math.floor(ax/CS), sj=Math.floor(ay/CS), gi=Math.floor(bx/CS), gj=Math.floor(by/CS), N=NX*NY, g=new Float32Array(N).fill(1e9), came=new Int32Array(N).fill(-1), open=[[0,sj*NX+si]], done=new Uint8Array(N);
+    g[sj*NX+si]=0; const H=k=>Math.hypot(k%NX-gi,Math.floor(k/NX)-gj);
+    while(open.length){ let bi=0; for(let k=1;k<open.length;k++) if(open[k][0]<open[bi][0]) bi=k; const [,c]=open.splice(bi,1)[0]; if(done[c]) continue; done[c]=1; if(c===gj*NX+gi) break;
+      const ci=c%NX, cj=Math.floor(c/NX); for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ if(!di&&!dj) continue; const ni=ci+di, nj=cj+dj; if(ni<0||nj<0||ni>=NX||nj>=NY) continue; const n=nj*NX+ni; if(B[n]&&n!==gj*NX+gi) continue;
+        if(di&&dj&&(B[cj*NX+ni]||B[nj*NX+ci])) continue; const ng=g[c]+(di&&dj?1.414:1); if(ng<g[n]){ g[n]=ng; came[n]=c; open.push([ng+H(n),n]); } } }
+    const out=[]; let c=gj*NX+gi; if(came[c]<0&&c!==sj*NX+si) return null; while(c>=0){ out.push([(c%NX+.5)*CS,(Math.floor(c/NX)+.5)*CS]); c=came[c]; } out.reverse(); out[0]=[ax,ay]; out[out.length-1]=[bx,by];
+    // shortcut where the straight line stays free
+    const los=(a,b)=>{ const d=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(d/0.08); for(let k=1;k<n;k++){ const t=k/n; if(!free(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)) return false; } return true; };
+    const sm=[out[0]]; let k=0; while(k<out.length-1){ let m=out.length-1; while(m>k+1&&!los(out[k],out[m])) m--; sm.push(out[m]); k=m; } return sm; }
+  const randFree=(x0,y0,x1,y1)=>{ for(let k=0;k<400;k++){ const x=x0+Math.random()*(x1-x0), y=y0+Math.random()*(y1-y0); if(free(x,y)&&free(x+.3,y)&&free(x-.3,y)&&free(x,y+.3)&&free(x,y-.3)) return [x,y]; } return null; };
+  return {path,free,randFree}; })();
+const RMS=ROOMS.filter(r=>r[0]!=='hallway'), roomAt=(x,y)=>(ROOMS.find(r=>x>r[1]&&x<r[3]&&y>r[2]&&y<r[4])||[''])[0];
+const OBJS=[['TV',16.65,3.0],['sofa',14.3,5.35],['washing machine',4.35,5.6],['fridge',10.56,5.6],['dining table',8.2,2.6],['shower',0.65,5.3],['desk',12.1,5.62]];
+// the agent: a glowing dot (the camera) with its view frustum, and a ring on the floor under it
+function makeDotCam(col){ const g=new THREE.Group(), c=new THREE.Color(col), lc=c.clone().lerp(new THREE.Color('#ffffff'),0.35), H=0.9;
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(0.17,24,16),new THREE.MeshBasicMaterial({color:lc})); dot.position.set(0,0,H); g.add(dot);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(0.3,24,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.25,depthWrite:false,blending:THREE.AdditiveBlending})); halo.position.copy(dot.position); g.add(halo);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.2,0.27,40),new THREE.MeshBasicMaterial({color:lc,transparent:true,opacity:0.85,side:THREE.DoubleSide})); ring.position.z=0.03; g.add(ring);
+  const stem=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0.03),new THREE.Vector3(0,0,H)]),new THREE.LineDashedMaterial({color:lc,dashSize:0.06,gapSize:0.05,transparent:true,opacity:0.6})); stem.computeLineDistances(); g.add(stem);
+  const d=0.55, a=Math.tan(30*Math.PI/180)*d, b=a*0.72, o=new THREE.Vector3(0.1,0,H), cor=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([p,q])=>new THREE.Vector3(o.x+d,p*a,o.z+q*b-0.07));
+  const pts=[]; cor.forEach(p=>pts.push(o,p)); for(let k=0;k<4;k++) pts.push(cor[k],cor[(k+1)%4]);
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:lc,transparent:true,opacity:0.95})));
+  const ff=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([cor[0],cor[1],cor[2],cor[0],cor[2],cor[3]]),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false})); g.add(ff);
+  return g; }
+const ROBOTS=[{col:SCN},{col:CAM},{col:OBJ}].map((r,i)=>{ const g=makeDotCam(r.col); scene.add(g); g.traverse(o=>o.layers.set(1));
+  const mk=()=>{ const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})); m.layers.set(1); m.renderOrder=7; scene.add(m); return m; };
+  const trail=[mk(),mk()];
+  const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), gr=x.createRadialGradient(128,128,0,128,128,128), cc=new THREE.Color(r.col).lerp(new THREE.Color('#ffffff'),0.25);
+  const rgba=a=>`rgba(${Math.round(cc.r*255)},${Math.round(cc.g*255)},${Math.round(cc.b*255)},${a})`; gr.addColorStop(0,rgba(.7)); gr.addColorStop(.7,rgba(.18)); gr.addColorStop(1,rgba(0)); x.fillStyle=gr; x.fillRect(0,0,256,256);
+  const fan=new THREE.Mesh(new THREE.CircleGeometry(2.6,40,-0.55,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); fan.renderOrder=8; fan.layers.set(1); scene.add(fan);
+  const start=[[14.8,2.0],[9.9,3.9],[2.0,1.1]][i];
+  return {...r, g, trail, fan, x:start[0], y:start[1], yaw:Math.PI*(i?1:0.5), hist:[], task:null, wait:0.2+i*0.7, pops:[]}; });
+const RSPEED=0.8;
+// longer requests: far targets and detours, so the answer comes after a real walk
+const plen=P=>P.reduce((a,p,k)=>k?a+Math.hypot(p[0]-P[k-1][0],p[1]-P[k-1][1]):0,0);
+function newTask(R){ const here=roomAt(R.x,R.y), k=['room','return','behind'][Math.floor(Math.random()*3)], anyFree=()=>NAV.randFree(0.3,0.3,16.7,5.7);
+  if(k==='room'){ const cand=RMS.filter(r=>r[0]!==here); for(let tries=0;tries<12;tries++){ const r=cand[Math.floor(Math.random()*cand.length)], g=NAV.randFree(r[1]+.5,r[2]+.5,r[3]-.5,r[4]-.5); if(!g) continue;
+      // a detour through somewhere else first when the room is close
+      let via=null, p=NAV.path(R.x,R.y,g[0],g[1]); if(!p) continue;
+      if(plen(p)<8){ for(let t=0;t<20&&!via;t++){ const c=anyFree(); if(c&&!(c[0]>r[1]&&c[0]<r[3]&&c[1]>r[2]&&c[1]<r[4])&&Math.hypot(c[0]-R.x,c[1]-R.y)>3) via=c; } }
+      if(via){ const a=NAV.path(R.x,R.y,via[0],via[1]), b=a&&NAV.path(via[0],via[1],g[0],g[1]); if(a&&b) return {kind:'room',text:`enter the ${r[0]}`,room:r,legs:[a,b]}; }
+      if(plen(p)>=5) return {kind:'room',text:`enter the ${r[0]}`,room:r,legs:[p]}; } return null; }
+  if(k==='return'){ const s0=[R.x,R.y]; let g1=null, g2=null; for(let t=0;t<40&&!(g1&&g2);t++){ const c=anyFree(); if(!c) continue; const d=Math.hypot(c[0]-s0[0],c[1]-s0[1]); if(!g1&&d>4.5) g1=c; else if(g1&&!g2&&d>3&&Math.hypot(c[0]-g1[0],c[1]-g1[1])>2.5) g2=c; } if(!g1||!g2) return null;
+    const a=NAV.path(s0[0],s0[1],g1[0],g1[1]), b=a&&NAV.path(g1[0],g1[1],g2[0],g2[1]), c=b&&NAV.path(g2[0],g2[1],s0[0],s0[1]); return c&&{kind:'return',text:'back where I started',start:s0,far:0,legs:[a,b,c]}; }
+  const o=OBJS[Math.floor(Math.random()*OBJS.length)]; let near=null, far=null;
+  for(let t=0;t<60&&!(near&&far);t++){ const c=anyFree(); if(!c) continue; const d=Math.hypot(c[0]-o[1],c[1]-o[2]); if(!near&&d>1.4&&d<2.8) near=c; else if(near&&!far&&d>4&&d<9) far=c; } if(!near||!far) return null;
+  const a=NAV.path(R.x,R.y,near[0],near[1]), b=a&&NAV.path(near[0],near[1],far[0],far[1]); return b&&{kind:'behind',text:`the ${o[0]} is behind me`,obj:o,legs:[a,b],lookT:1.4,faceUntil:1}; }
+function stepRobot(R,dt,now){
+  if(!R.task){ R.wait-=dt; if(R.wait<=0){ const t=newTask(R); if(t){ R.task=t; R.leg=0; R.idx=1; R.age=0; R.done=false; R.reqAt=now; } else R.wait=0.3; } return; }
+  const T=R.task; R.age+=dt;
+  if(R.age<1.3) return;                                          // read the request first
+  if(T.kind==='behind'&&T.lookT>0){ T.lookT-=dt; const a=Math.atan2(T.obj[2]-R.y,T.obj[1]-R.x); R.yaw+=Math.atan2(Math.sin(a-R.yaw),Math.cos(a-R.yaw))*Math.min(1,dt*4); return; }
+  const P=T.legs[R.leg]; if(!P){ R.task=null; R.wait=1.4+Math.random()*1.2; return; }
+  const tgt=P[R.idx]; if(!tgt){ R.leg++; R.idx=1; return; }
+  const dx=tgt[0]-R.x, dy=tgt[1]-R.y, d=Math.hypot(dx,dy), st=RSPEED*dt;
+  if(d<st){ R.x=tgt[0]; R.y=tgt[1]; R.idx++; } else { R.x+=dx/d*st; R.y+=dy/d*st; }
+  let want=Math.atan2(dy,dx); if(T.kind==='behind'&&R.leg<T.faceUntil) want=Math.atan2(T.obj[2]-R.y,T.obj[1]-R.x);
+  R.yaw+=Math.atan2(Math.sin(want-R.yaw),Math.cos(want-R.yaw))*Math.min(1,dt*5);
+  // has the request come true?
+  let hit=false;
+  if(T.kind==='room') hit=R.x>T.room[1]+0.05&&R.x<T.room[3]-0.05&&R.y>T.room[2]+0.05&&R.y<T.room[4]-0.05;
+  if(T.kind==='return'){ T.far=Math.max(T.far,Math.hypot(R.x-T.start[0],R.y-T.start[1])); hit=T.far>=3&&Math.hypot(R.x-T.start[0],R.y-T.start[1])<0.6; }
+  if(T.kind==='behind'&&R.leg>=T.faceUntil){ let a=Math.atan2(T.obj[2]-R.y,T.obj[1]-R.x)-R.yaw; a=Math.atan2(Math.sin(a),Math.cos(a)); hit=Math.abs(a)>135*Math.PI/180&&Math.hypot(T.obj[1]-R.x,T.obj[2]-R.y)>2.2; }
+  if(hit&&!R.done){ R.done=true; R.pops.push({x:R.x,y:R.y,t:now,text:'Respond ✓'}); R.task=null; R.wait=2.2+Math.random()*1.6; }
+}
+function drawRobots(now){ let o='<g font-family="Arial, Helvetica, sans-serif">';
+  ROBOTS.forEach(R=>{ R.g.position.set(R.x,R.y,0); R.g.rotation.z=R.yaw; R.fan.position.set(R.x,R.y,0.03); R.fan.rotation.z=R.yaw;
+    const L=R.hist[R.hist.length-1]; if(!L||Math.hypot(L[0]-R.x,L[1]-R.y)>0.05) R.hist.push([R.x,R.y,now]); while(R.hist.length&&now-R.hist[0][2]>7000) R.hist.shift();
+    const c=new THREE.Color(R.col).lerp(new THREE.Color('#ffffff'),0.3), H=R.hist.concat([[R.x,R.y,now]]);
+    [[0.16,1.0],[0.55,0.32]].forEach(([w,gain],m)=>{ const pos=[], col=[], idx=[];
+      H.forEach(([x,y,t],k)=>{ const a=H[Math.max(0,k-1)], b=H[Math.min(H.length-1,k+1)]; let dx=b[0]-a[0], dy=b[1]-a[1]; const n=Math.hypot(dx,dy)||1; dx/=n; dy/=n;
+        const life=Math.max(0,1-(now-t)/7000), f=Math.pow(life,1.4)*gain, ww=w*(0.35+0.65*life);   // older = dimmer and thinner
+        pos.push(x-dy*ww/2,y+dx*ww/2,0.04+m*0.002, x+dy*ww/2,y-dx*ww/2,0.04+m*0.002); col.push(c.r*f,c.g*f,c.b*f, c.r*f,c.g*f,c.b*f);
+        if(k) idx.push(2*k-2,2*k-1,2*k, 2*k-1,2*k+1,2*k); });
+      const g=R.trail[m].geometry; g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.setIndex(idx); });
+    const [mx,my]=proj(R.x,R.y,labelZ()+0.4);
+    if(R.task){ const k=Math.min(1,(now-R.reqAt)/450), sc=0.6+0.4*(1-Math.pow(1-k,3)), txt='“'+R.task.text+'”', w=txt.length*9.6+64, by=my-64;
+      o+=`<g opacity="${k}" transform="translate(${mx},${by+17}) scale(${sc}) translate(${-mx},${-(by+17)})"><rect x="${mx-w/2}" y="${by}" width="${w}" height="34" rx="17" fill="rgba(12,18,34,.85)" stroke="${R.col}" stroke-width="2"/>`+
+        `<circle cx="${mx-w/2+20}" cy="${by+13}" r="5" fill="#C9CCE8"/><path d="M${mx-w/2+11},${by+28} c1-6 5-9 9-9 s8 3 9 9z" fill="#C9CCE8"/><text x="${mx+16}" y="${by+23}" text-anchor="middle" font-size="18" fill="#E7EAF3">${txt}</text></g>`; }
+    R.pops=R.pops.filter(p=>now-p.t<2600); R.pops.forEach(p=>{ const [px,py]=proj(p.x,p.y,labelZ()+0.4), a=now-p.t, k=Math.min(1,a/300), f=a>2000?1-(a-2000)/600:1;
+      o+=`<g opacity="${f}" transform="translate(${px},${py-40}) scale(${0.7+0.3*k}) translate(${-px},${-(py-40)})"><rect x="${px-70}" y="${py-57}" width="140" height="34" rx="17" fill="${R.col}"/><text x="${px}" y="${py-34}" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">Respond ✓</text></g>`+
+         `<circle cx="${px}" cy="${py+28}" r="${12+60*Math.min(1,a/900)}" fill="none" stroke="${R.col}" stroke-width="3" opacity="${Math.max(0,1-a/900)}"/>`; }); });
+  o+='</g>'; $('pins').innerHTML=o; }
+let LAST=performance.now(); const T0=LAST;
+(function loop(now){ const dt=Math.min(0.05,(now-LAST)/1000); LAST=now; const ms=now-T0; HERO_MS=-1;
+  // ease the scene in: the house fades up over ~2 s, the agents and their requests a little after
+  const fin=STILL?1:Math.min(1,ms/1000), fe=fin*fin*(3-2*fin); $('gl').style.opacity=fe; $('pins').style.opacity=STILL?1:Math.max(0,Math.min(1,(ms-600)/500));
+  if(!STILL&&ms>1200) ROBOTS.forEach(R=>stepRobot(R,dt,now));
+  ROBOTS.forEach(R=>{ R.g.visible=STILL||ms>600; R.fan.visible=R.g.visible; });
+  heroCam(Math.min(ms,8000)); updateSil(cam.position); renderer.render(scene,cam); drawRobots(now); requestAnimationFrame(loop); })(T0);
+$('lb').addEventListener('change',e=>{ LABELS=e.target.checked; }); $('fa').addEventListener('change',e=>{ FANS=e.target.checked; }); $('tg').addEventListener('change',e=>{ TGRAD=e.target.checked; }); $('gh').addEventListener('change',e=>{ ghosts.visible=e.target.checked; });
+$('st').addEventListener('change',e=>setStyle(e.target.value));
+$('sh').addEventListener('change',e=>{ renderer.shadowMap.enabled=e.target.checked&&STYLE==='sketch'; scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); });
+$('only').addEventListener('change',e=>setOnly(e.target.checked));
+// sketch only: switch to the sketch style, hide every overlay (paths, agents, room names = layer 1; 2D layers) and the task tints
+let SK_PREV=null;
+function setSketchOnly(on){ SKONLY=on; const refill=()=>scene.traverse(o=>{ if(o.userData&&o.userData.fill) fillMat(o); });
+  if(on){ if(STYLE!=='sketch'){ SK_PREV=STYLE; $('st').value='sketch'; setStyle('sketch'); } else { SK_PREV=null; refill(); } }
+  else { if(SK_PREV){ $('st').value=SK_PREV; setStyle(SK_PREV); SK_PREV=null; } else refill(); }
+  ov.visible=!on&&!ONLY; ['tl','frames','pins','fans'].forEach(id=>$(id).style.display=(on||ONLY)?'none':'');
+  if(on) cam.layers.set(0); else cam.layers.enableAll(); }
+$('sko').addEventListener('change',e=>setSketchOnly(e.target.checked));
+$('skpng').onclick=()=>{ if(!SKONLY){ $('sko').checked=true; setSketchOnly(true); }
+  const XR=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); XR.setPixelRatio(2); XR.setSize(GW,GH);
+  XR.shadowMap.enabled=renderer.shadowMap.enabled; XR.shadowMap.type=THREE.PCFSoftShadowMap;
+  const keep=cam.layers.mask; cam.layers.set(0); XR.setClearColor(0xffffff,1); XR.render(scene,cam); cam.layers.mask=keep;
+  const w=XR.domElement.width, h=XR.domElement.height, c=document.createElement('canvas'); c.width=w; c.height=Math.round(w/1.5);
+  const x=c.getContext('2d'); x.fillStyle='#ffffff'; x.fillRect(0,0,c.width,c.height); x.drawImage(XR.domElement,0,Math.round((c.height-h)/2));
+  $('skimg1').src=XR.domElement.toDataURL('image/png'); $('skimg2').src=c.toDataURL('image/png'); XR.dispose();
+  $('skbox').style.display='block'; $('skbox').scrollIntoView({behavior:'smooth'}); };
+$('skclose').onclick=()=>{ $('skbox').style.display='none'; }; $('cw').addEventListener('change',e=>{ WMODE=e.target.value; buildWalls(); });
+$('wb').addEventListener('input',e=>{ WBACK=e.target.value/100; buildWalls(); }); $('wf').addEventListener('input',e=>{ WFRONT=e.target.value/100; buildWalls(); });
+$('cs').addEventListener('input',e=>{ CONE=e.target.value/100; buildCams(); }); $('pw').addEventListener('input',e=>{ PATHR=e.target.value/100; buildPaths(); }); $('ch').addEventListener('input',e=>{ BOT=e.target.value/100; buildCams(); }); $('ag').addEventListener('change',e=>{ AGENT=e.target.value; buildCams(); });
+// ---- export for Figma: one layered SVG on the clipboard (3D as two images, everything else as vectors) ----
+// agent frames re-rendered at 4x for the export (same look: line widths are set against the 400 x 300 frame)
+function egoHiRes(){ const out={}; EGO.setPixelRatio(4); buildWalls(2.5,'uniform'); const big=BIG.visible; BIG.visible=false; if(FAT) LMS.forEach(m=>m.resolution.set(400,300));
+  EPS.forEach(e=>{ out[e.id]={}; e.lt.forEach(t=>{ const s=e.at(t), p=-0.18; EC.position.set(s.x,s.y,1.5); EC.lookAt(s.x+Math.cos(s.yaw)*Math.cos(p),s.y+Math.sin(s.yaw)*Math.cos(p),1.5+Math.sin(p)); updateSil(EC.position); EGO.render(scene,EC); out[e.id][t]=EGO.domElement.toDataURL('image/jpeg',0.95); }); });
+  EGO.setPixelRatio(1); EGO.setSize(400,300); BIG.visible=big; if(FAT) LMS.forEach(m=>m.resolution.set(GW,GH)); buildWalls(); updateSil(cam.position); return out; }
+function exportSVG(){ const bg=STYLE==='code'?'#0C0E20':'#ffffff', XR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  const gl=XR.getContext(), lim=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]), pr=GW*3<=lim?3:2; XR.setPixelRatio(pr); XR.setSize(GW,GH); window.__pr=pr; XR.shadowMap.enabled=renderer.shadowMap.enabled;
+  if(FAT) LMS.forEach(m=>m.resolution.set(GW,GH)); const keep=cam.layers.mask;
+  cam.layers.set(0); XR.setClearColor(bg,1); XR.render(scene,cam); const sceneURL=XR.domElement.toDataURL('image/jpeg',0.96);
+  cam.layers.set(1); XR.setClearColor(0x000000,0); XR.render(scene,cam); const ovURL=XR.domElement.toDataURL('image/png');
+  cam.layers.mask=keep; XR.dispose();
+  const HI=egoHiRes(); let frames=''; document.querySelectorAll('#frames img').forEach(im=>{ const id=im.alt.split(' ')[1], tt=parseInt(im.alt.split(' at ')[1]), src=(HI[id]&&HI[id][tt])||im.src; const x=parseFloat(im.style.left), y=parseFloat(im.style.top), w=parseFloat(im.style.width), h=parseFloat(im.style.height);
+    const m=(im.style.outline||'').match(/([\d.]+)px\s+\w+\s+(.+)/), ow=m?parseFloat(m[1]):0, oc=m?m[2]:'none';
+    frames+=`<g><image href="${src}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${ow?`<rect x="${x-ow/2}" y="${y-ow/2}" width="${w+ow}" height="${h+ow}" rx="6" fill="none" stroke="${oc}" stroke-width="${ow}"/>`:''}</g>`; });
+  const g=(id,body)=>`<g id="${id}">${body}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2200" height="${SH}" viewBox="0 0 2200 ${SH}">`+
+    g('background',`<rect width="2200" height="${SH}" fill="${bg}"/>`)+g('3d-scene',`<image href="${sceneURL}" x="${GX}" y="${GY}" width="${GW}" height="${GH}"/>`)+
+    g('connectors',$('fans').innerHTML)+g('3d-paths-agents',`<image href="${ovURL}" x="${GX}" y="${GY}" width="${GW}" height="${GH}"/>`)+
+    g('layout-text',$('tl').innerHTML)+g('frames',frames)+g('labels-badges',$('pins').innerHTML)+'</svg>'; }
+$('fig').onclick=()=>{ const svg=exportSVG(), mb=(svg.length/1048576).toFixed(1);
+  try{ if(!(navigator.clipboard&&navigator.clipboard.writeText)) throw 0; navigator.clipboard.writeText(svg).then(()=>{ $('figmsg').textContent=` copied (${mb} MB, 3D at ${window.__pr}x, frames 1600×1200) — paste into Figma with Ctrl/Cmd+V`; }).catch(()=>manualCopy(svg,'figmsg')); }catch(e){ manualCopy(svg,'figmsg'); } };
+// ---- the 12 agent frames as pure vector SVG (no pixels): visible edges from a depth test, tinted fills traced from a flat-colour pass ----
+function contours(m,W,H){ const at=(x,y)=>(x<0||y<0||x>=W||y>=H)?0:m[y*W+x], segs=[];
+  for(let y=-1;y<H;y++) for(let x=-1;x<W;x++){ const c=at(x,y)*8+at(x+1,y)*4+at(x+1,y+1)*2+at(x,y+1); if(c===0||c===15) continue;
+    const T=[2*x+1,2*y], R=[2*x+2,2*y+1], B=[2*x+1,2*y+2], L=[2*x,2*y+1];
+    switch(c){ case 1: case 14: segs.push([L,B]); break; case 2: case 13: segs.push([B,R]); break; case 3: case 12: segs.push([L,R]); break; case 4: case 11: segs.push([T,R]); break;
+      case 5: segs.push([L,T],[B,R]); break; case 6: case 9: segs.push([T,B]); break; case 7: case 8: segs.push([L,T]); break; case 10: segs.push([T,R],[L,B]); break; } }
+  const key=p=>p[0]*100003+p[1], adj=new Map(); segs.forEach((sg,i)=>[0,1].forEach(j=>{ const k=key(sg[j]); let l=adj.get(k); if(!l) adj.set(k,l=[]); l.push(i); }));
+  const used=new Uint8Array(segs.length), loops=[];
+  for(let i=0;i<segs.length;i++){ if(used[i]) continue; used[i]=1; const loop=[segs[i][0],segs[i][1]]; let cur=segs[i][1];
+    for(;;){ const l=adj.get(key(cur)); let nx=-1; if(l) for(const j of l) if(!used[j]){ nx=j; break; } if(nx<0) break; used[nx]=1; const sg=segs[nx], np=key(sg[0])===key(cur)?sg[1]:sg[0]; loop.push(np); cur=np; }
+    loops.push(loop.map(q=>[q[0]/2,q[1]/2])); }
+  return loops; }
+function rdp(P,eps){ if(P.length<4) return P; const keep=new Uint8Array(P.length); keep[0]=keep[P.length-1]=1; const st=[[0,P.length-1]];
+  while(st.length){ const [a,b]=st.pop(); let md=0,mi=-1; const ax=P[a][0],ay=P[a][1],dx=P[b][0]-ax,dy=P[b][1]-ay,L=Math.hypot(dx,dy)||1;
+    for(let i=a+1;i<b;i++){ const d=Math.abs((P[i][0]-ax)*dy-(P[i][1]-ay)*dx)/L; if(d>md){ md=d; mi=i; } } if(md>eps){ keep[mi]=1; st.push([a,mi],[mi,b]); } }
+  return P.filter((_,i)=>keep[i]); }
+// closed loops (first point == last point) are split at the point farthest from the start, then each half is simplified
+function rdpClosed(P,eps){ if(P.length<5) return P; let k=0, md=-1; for(let i=1;i<P.length;i++){ const d=Math.hypot(P[i][0]-P[0][0],P[i][1]-P[0][1]); if(d>md){ md=d; k=i; } }
+  const A=rdp(P.slice(0,k+1),eps), B=rdp(P.slice(k),eps); return A.concat(B.slice(1)); }
+let VEC=null;
+function vectorFrame(e,t,lines0,fills,rt,W,H,S){ const s=e.at(t), p=-0.18; EC.position.set(s.x,s.y,1.5); EC.lookAt(s.x+Math.cos(s.yaw)*Math.cos(p),s.y+Math.sin(s.yaw)*Math.cos(p),1.5+Math.sin(p)); EC.updateMatrixWorld();
+  updateSil(EC.position); scene.updateMatrixWorld(true); const lines=lines0.concat(silLines());
+  const near=EC.near, far=EC.far, lin=d=>(near*far)/(far-(far-near)*d), buf=new Uint8Array(W*H*4), ids=new Uint8Array(W*H*4);
+  lines.forEach(o=>o.visible=false);
+  // depth pass
+  scene.overrideMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}); EGO.setRenderTarget(rt); EGO.setClearColor(0xffffff,1); EGO.render(scene,EC); EGO.readRenderTargetPixels(rt,0,0,W,H,buf); scene.overrideMaterial=null;
+  // id pass: every filled surface in its own flat colour
+  const keep=fills.map(f=>f.m.material); fills.forEach((f,i)=>{ f.m.material=f.idm; }); EGO.setClearColor(0x000000,1); EGO.render(scene,EC); EGO.readRenderTargetPixels(rt,0,0,W,H,ids); fills.forEach((f,i)=>{ f.m.material=keep[i]; });
+  EGO.setRenderTarget(null); lines.forEach(o=>o.visible=true);
+  const depth=new Float32Array(W*H); for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=((H-1-y)*W+x)*4; depth[y*W+x]=lin((255/256)*(buf[i]/255/16777216+buf[i+1]/255/65536+buf[i+2]/255/256+buf[i+3]/255)); }
+  // the farthest depth in a 3x3 neighbourhood: an edge counts as visible if it is not covered at a neighbouring pixel either (no flicker on silhouettes)
+  const dmax=new Float32Array(W*H); for(let y=0;y<H;y++) for(let x=0;x<W;x++){ let m=0; for(let v=-1;v<=1;v++) for(let u=-1;u<=1;u++){ const xx=Math.min(W-1,Math.max(0,x+u)), yy=Math.min(H-1,Math.max(0,y+v)), d=depth[yy*W+xx]; if(d>m) m=d; } dmax[y*W+x]=m; }
+  // filled regions, one polygon set per surface, painted with the scene's own colour
+  const idAt=new Int32Array(W*H), box=new Map(); for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=((H-1-y)*W+x)*4, id=(ids[i]<<16)|(ids[i+1]<<8)|ids[i+2]; idAt[y*W+x]=id;
+    if(id){ let bb=box.get(id); if(!bb) box.set(id,bb=[x,y,x,y,0]); if(x<bb[0]) bb[0]=x; if(y<bb[1]) bb[1]=y; if(x>bb[2]) bb[2]=x; if(y>bb[3]) bb[3]=y; bb[4]++; } }
+  const byCol={}; box.forEach((bb,id)=>{ if(bb[4]<12) return; const f=fills[id-1]; if(!f) return; const fc=f.color(); if(fc==='#ffffff'||fc==='#FFFFFF') return; const x0=bb[0], y0=bb[1], w=bb[2]-x0+1, h=bb[3]-y0+1, m=new Uint8Array(w*h);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(idAt[(y0+y)*W+x0+x]===id) m[y*w+x]=1;
+    const loops=contours(m,w,h).map(l=>rdpClosed(l,1.2)).filter(l=>l.length>3); if(!loops.length) return;
+    const col=f.color(); (byCol[col]=byCol[col]||[]).push(loops.map(l=>'M'+l.map(v=>((v[0]+x0)/S).toFixed(2)+' '+((v[1]+y0)/S).toFixed(2)).join('L')+'Z').join('')); });
+  let fillSvg=''; Object.entries(byCol).forEach(([c,ds])=>{ fillSvg+=`<path fill="${c}" stroke="${c}" stroke-width="0.14" stroke-linejoin="round" fill-rule="evenodd" d="${ds.join('')}"/>`; });
+  // visible edges: 0.5 px steps, short gaps bridged, ends extended so corners meet
+  const Pm=EC.projectionMatrix, Vi=EC.matrixWorldInverse, a=new THREE.Vector3(), b=new THREE.Vector3(), q=new THREE.Vector3(), groups={};
+  const P2=v=>{ const n=v.clone().applyMatrix4(Pm); return [(n.x+1)/2*W,(1-n.y)/2*H]; };
+  lines.forEach(o=>{ const m=o.material, key=m.color.getHexString()+'|'+(m.isLineMaterial?m.linewidth:0.8)+'|'+(m.opacity??1), arr=groups[key]||(groups[key]=[]), g=o.geometry, MW=o.matrixWorld;
+    let n, A, Bf; if(o.isLineSegments2){ const s0=g.attributes.instanceStart, s1=g.attributes.instanceEnd; n=s0.count; A=i=>a.set(s0.getX(i),s0.getY(i),s0.getZ(i)); Bf=i=>b.set(s1.getX(i),s1.getY(i),s1.getZ(i)); }
+    else { const P=g.attributes.position; n=P.count/2; A=i=>a.set(P.getX(2*i),P.getY(2*i),P.getZ(2*i)); Bf=i=>b.set(P.getX(2*i+1),P.getY(2*i+1),P.getZ(2*i+1)); }
+    for(let i=0;i<n;i++){ A(i).applyMatrix4(MW).applyMatrix4(Vi); Bf(i).applyMatrix4(MW).applyMatrix4(Vi); const zn=-near*1.05;
+      if(a.z>zn&&b.z>zn) continue; if(a.z>zn) a.lerpVectors(b,a,(zn-b.z)/(a.z-b.z)); else if(b.z>zn) b.lerpVectors(a,b,(zn-a.z)/(b.z-a.z));
+      const pa=P2(a), pb=P2(b); if((pa[0]<0&&pb[0]<0)||(pa[0]>W&&pb[0]>W)||(pa[1]<0&&pb[1]<0)||(pa[1]>H&&pb[1]>H)) continue;
+      const L=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]), N=Math.max(2,Math.ceil(L*2)), runs=[]; let run=null, gap=0;
+      for(let j=0;j<=N;j++){ q.lerpVectors(a,b,j/N); const r=P2(q), x=r[0], y=r[1]; let vis=false;
+        if(x>=-1&&x<=W&&y>=-1&&y<=H){ const xi=Math.min(W-1,Math.max(0,x|0)), yi=Math.min(H-1,Math.max(0,y|0)), dl=-q.z; vis=dl<=dmax[yi*W+xi]+0.03+0.015*dl; }
+        if(vis){ if(!run) run=[j,j]; else run[1]=j; gap=0; } else if(run){ gap++; if(gap>4){ runs.push(run); run=null; gap=0; } } }
+      if(run) runs.push(run);
+      const ux=(pb[0]-pa[0])/(L||1), uy=(pb[1]-pa[1])/(L||1), ext=1.0;
+      runs.forEach(([j0,j1])=>{ q.lerpVectors(a,b,j0/N); const r0=P2(q); q.lerpVectors(a,b,j1/N); const r1=P2(q); arr.push([[r0[0]-ux*ext,r0[1]-uy*ext],[r1[0]+ux*ext,r1[1]+uy*ext]]); }); } });
+  let strokes=''; Object.entries(groups).forEach(([k,runs0])=>{ const runs=runs0.filter(r=>[r[0][0],r[0][1],r[1][0],r[1][1]].every(Number.isFinite)); if(!runs.length) return; const [c,w,op]=k.split('|');
+    strokes+=`<path fill="none" stroke="#${c}" stroke-width="${(+w*0.4).toFixed(2)}" stroke-opacity="${op}" stroke-linecap="round" stroke-linejoin="round" d="${runs.map(r=>`M${(r[0][0]/S).toFixed(2)} ${(r[0][1]/S).toFixed(2)}L${(r[1][0]/S).toFixed(2)} ${(r[1][1]/S).toFixed(2)}`).join('')}"/>`; });
+  return {fills:fillSvg,strokes}; }
+$('vbuild').onclick=()=>{ if(STYLE!=='construct'){ $('vmsg').textContent=' switch style to wireframe · construct first'; return; }
+  // 1600 x 1200 analysis -> 160 x 120 frames
+  const W=1600, H=1200, S=10, rt=new THREE.WebGLRenderTarget(W,H), jobs=[]; EPS.forEach(e=>e.lt.forEach((t,k)=>jobs.push([e,t,k])));
+  buildWalls(2.5,'uniform'); const big=BIG.visible; BIG.visible=false; scene.updateMatrixWorld(true);
+  const shown=o=>{ for(let p=o;p;p=p.parent) if(!p.visible) return false; return o.layers.test(EC.layers); }, lines=[], fills=[];
+  scene.traverse(o=>{ if((o.isLineSegments2||o.isLineSegments)&&shown(o)){ if(!o.userData.sil) lines.push(o); }
+    else if(o.isMesh&&o.userData.fill&&shown(o)){ const id=fills.length+1, idm=new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(((id>>16)&255)/255,((id>>8)&255)/255,(id&255)/255),side:THREE.DoubleSide,fog:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+      fills.push({m:o,idm,color:()=>{ const mm=Array.isArray(o.material)?o.material[0]:o.material; return '#'+mm.color.getHexString(); }}); } });
+  const parts=[]; let i=0; $('vbuild').disabled=true;
+  const step=()=>{ try{ if(i<jobs.length){ const [e,t,k]=jobs[i]; $('vmsg').textContent=` building ${i+1}/${jobs.length} (${e.id}${k+1}, t = ${t} s)…`; const r=vectorFrame(e,t,lines,fills,rt,W,H,S);
+      const ox=e.fx[t][0], oy=e.fx[t][1], id=`${e.id}${k+1}_t${t}s`;
+      // rounded 160 x 120 frame, content clipped to it, border inside the edge in the window colour (thicker on the response frame)
+      const sw=3, bc=winCol(e,t), RAD=6;   // same border width on every frame; the response is marked by the Respond pill
+      parts.push({e,k,t,svg:`<g id="${id}" transform="translate(${ox} ${oy})"><clipPath id="clip_${id}"><rect width="160" height="120" rx="${RAD}"/></clipPath><g clip-path="url(#clip_${id})"><rect width="160" height="120" fill="#ffffff"/><g id="${id}_fills">${r.fills}</g><g id="${id}_lines">${r.strokes}</g></g><rect id="${id}_border" x="${sw/2}" y="${sw/2}" width="${160-sw}" height="${120-sw}" rx="${RAD-sw/2}" fill="none" stroke="${bc}" stroke-width="${sw}"/></g>`});
+      i++; setTimeout(step,10); return; } }catch(err){ $('vmsg').textContent=' build failed: '+(err&&err.message||err); $('vbuild').disabled=false; BIG.visible=big; buildWalls(); updateSil(cam.position); return; }
+    rt.dispose(); BIG.visible=big; buildWalls(); updateSil(cam.position); $('vbuild').disabled=false;
+    if(parts.length!==12){ $('vmsg').textContent=` build failed: ${parts.length} of 12 frames`; return; }
+    // the three task cells exactly as on the page (2200 x 288, cells at 20 / 750 / 1480, 700 wide): titles, request bubbles, robot answers as vector text and shapes, frames as vector
+    const T=THEME(), CH=R3-R2;
+    VEC=`<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="${CH}" viewBox="0 0 2200 ${CH}"><g transform="translate(0 ${-R2})"><rect id="cells_background" x="0" y="${R2}" width="2200" height="${CH}" fill="${T.bg}"/>`+
+      `<g id="cells" font-family="Arial, Helvetica, sans-serif">${(()=>{ ROW2_FRAMES={}; EPS.forEach(e=>{ ROW2_FRAMES[e.id]=parts.filter(q=>q.e===e).sort((x,y)=>x.k-y.k).map(q=>q.svg).join(''); }); const o=row2Svg(T); ROW2_FRAMES=null; return o; })()}</g></g></svg>`;
+    $('vcopy').disabled=false; $('vmsg').textContent=` ready: the three cells as on the page (2200×${R3-R2}, ${(VEC.length/1048576).toFixed(2)} MB) — now press Copy`; };
+  step(); };
+function manualCopy(text,msgId){ const box=$('manual'), ta=$('mtext'); ta.value=text; box.style.display='block'; ta.focus(); ta.select(); $(msgId).textContent=' clipboard blocked — copy it from the box below (Ctrl/Cmd+C)';
+  try{ if(document.execCommand&&document.execCommand('copy')) $(msgId).textContent=' copied (fallback) — paste into Figma'; }catch(e){} }
+$('mclose').onclick=()=>{ $('manual').style.display='none'; $('mtext').value=''; };
+$('vcopy').onclick=()=>{ if(!VEC) return; const ok=()=>{ $('vmsg').textContent=' copied — paste into Figma at x 0 of the 2200 frame (cells 20 / 750 / 1480, 700 wide)'; };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(VEC).then(ok).catch(()=>manualCopy(VEC,'vmsg')); else manualCopy(VEC,'vmsg'); }catch(err){ manualCopy(VEC,'vmsg'); } };
+$('copy').onclick=()=>{ const t=JSON.stringify({cam:cam.position.toArray().map(v=>+v.toFixed(3)),target:ctl.target.toArray().map(v=>+v.toFixed(3)),fov:cam.fov,walls:WMODE,back:WBACK,front:WFRONT});
+  const o=$('out'); o.style.display='block'; o.value=t; try{ navigator.clipboard.writeText(t).catch(()=>{}); }catch(e){} };
+</script></body></html>
