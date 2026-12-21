@@ -1,6 +1,6 @@
 <div align="center" style="font-family: charter;">
 
-<h1>🌊 <i>Thinking in Streams</i>:</br> Proactive Spatial Reasoning with Vision-Language Models</h1>
+<h1>Thinking in Streams:</br> Proactive Spatial Reasoning with Vision-Language Models</h1>
 
 <p align="center">
   Junyoung Hong &nbsp;·&nbsp;
