@@ -514,7 +514,7 @@ renderer.setClearColor('#0C1222'); scene.fog=new THREE.Fog('#0C1222',26,60);
 cam.fov=26; ctl.enabled=false; const HT=new THREE.Vector3(8.5,2.7,0.0), TOPV=new THREE.Vector3(8.5,2.65,38), OBLQ=new THREE.Vector3(8.5,-17.6,18.0);
 function heroCam(ms){ const u=1   /* start straight in the oblique view (no top-view tilt) */, f=u*u*(3-2*u); cam.position.lerpVectors(TOPV,OBLQ,f);
   // a slow drift: the view swings a few degrees around the house and breathes in and out
-  const sw=0.11*Math.sin(performance.now()/26000*2*Math.PI)*f, br=1+0.035*Math.sin(performance.now()/19000*2*Math.PI)*f, d=cam.position.clone().sub(HT);
+  const e=Math.min(1,ms/5000), ee=e*e*(3-2*e), sw=0.11*Math.sin(ms/26000*2*Math.PI)*f*ee, br=1+0.035*Math.sin(ms/19000*2*Math.PI)*f*ee, d=cam.position.clone().sub(HT);
   d.applyAxisAngle(new THREE.Vector3(0,0,1),sw).multiplyScalar(br); cam.position.copy(HT).add(d);
   cam.up.set(0,1-f,f).normalize(); cam.lookAt(HT); ctl.target.copy(HT); }
 heroLayout(); addEventListener('resize',heroLayout); fit=()=>{};
@@ -662,12 +662,13 @@ function drawRobots(now){ let o='<g font-family="Arial, Helvetica, sans-serif">'
          `<circle cx="${px}" cy="${py+28}" r="${12+60*Math.min(1,a/900)}" fill="none" stroke="${R.col}" stroke-width="3" opacity="${Math.max(0,1-a/900)}"/>`; }); });
   o+='</g>'; $('pins').innerHTML=o; }
 let LAST=performance.now(); const T0=LAST;
+const POSTER=/poster/.test(location.search);   // ?poster renders the still used on the page: first frame, robots at their starts, no bubbles
 (function loop(now){ const dt=Math.min(0.05,(now-LAST)/1000); LAST=now; const ms=now-T0; HERO_MS=-1;
   // ease the scene in: the house fades up over ~2 s, the agents and their requests a little after
   const fin=1   /* the page reveals this frame once it has drawn, so no second fade here */, fe=fin*fin*(3-2*fin); $('gl').style.opacity=fe; $('pins').style.opacity=1;
-  if(!STILL) ROBOTS.forEach(R=>stepRobot(R,dt,now));
+  if(!STILL&&!POSTER) ROBOTS.forEach(R=>stepRobot(R,dt,now));
   ROBOTS.forEach(R=>{ R.g.visible=true; R.fan.visible=R.g.visible; });
-  heroCam(Math.min(ms,8000)); updateSil(cam.position); renderer.render(scene,cam); drawRobots(now);
+  heroCam(POSTER?0:ms); updateSil(cam.position); renderer.render(scene,cam); drawRobots(now);
   if(!window.__heroReady){ window.__heroReady=true; try{ parent.postMessage('hero-ready','*'); }catch(e){} } requestAnimationFrame(loop); })(T0);
 $('lb').addEventListener('change',e=>{ LABELS=e.target.checked; }); $('fa').addEventListener('change',e=>{ FANS=e.target.checked; }); $('tg').addEventListener('change',e=>{ TGRAD=e.target.checked; }); $('gh').addEventListener('change',e=>{ ghosts.visible=e.target.checked; });
 $('st').addEventListener('change',e=>setStyle(e.target.value));
