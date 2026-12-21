@@ -18,8 +18,6 @@
 <p align="center">
   <a href="https://shamanneo.github.io/prospace/"><img src="https://img.shields.io/badge/Project_Page-ProSpace-5C5EA3?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Project Page"></a>
   <a href="https://arxiv.org/abs/2611.25865"><img src="https://img.shields.io/badge/arXiv-2611.25865-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"></a>
-  <a href="https://huggingface.co/datasets/shamanneo/ProSpace-Bench"><img src="https://huggingface.co/datasets/huggingface/badges/resolve/main/dataset-on-hf-lg.svg" alt="ProSpace-Bench on Hugging Face"></a>
-  <a href="https://huggingface.co/shamanneo/ProSpace-VLM"><img src="https://huggingface.co/datasets/huggingface/badges/resolve/main/model-on-hf-lg.svg" alt="ProSpace-VLM on Hugging Face"></a>
 </p>
 
 <img src="assets/fig_teaser.png" width="100%"/>
@@ -32,6 +30,7 @@
 
 ## 📢 News
 
+- **[2026-12-21]** Project page released: [shamanneo.github.io/prospace](https://shamanneo.github.io/prospace/).
 - **[2026-11-20]** Paper released on arXiv: [Thinking in Streams](https://arxiv.org/abs/2611.25865).
 - **[2026-11-19]** Released 🤗 [ProSpace-Bench](https://huggingface.co/datasets/shamanneo/ProSpace-Bench), 🤗 [ProSpace-Train](https://huggingface.co/datasets/shamanneo/ProSpace-Train), 🤗 [ProSpace-VLM](https://huggingface.co/shamanneo/ProSpace-VLM), and the code.
 
