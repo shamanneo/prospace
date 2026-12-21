@@ -65,6 +65,17 @@ a { color: var(--ours); }
 .hero-title { font-family: var(--display); font-weight: 300; line-height: 1.12; margin: 0; white-space: nowrap; }
 .hero-title .first { font-size: clamp(30px, 5vw, 76px); letter-spacing: 1.5px; }
 .hero-title .rest { font-size: clamp(30px, 5vw, 76px); letter-spacing: 1.5px; }
+/* the title as a stream: a band of the house's violet flowing into warm orange runs through the letters (on hover, and once on load) */
+.hero-title .flow { display: inline-block; padding: .18em .04em; margin: -.18em -.04em; transition: transform .2s ease-out; }
+@keyframes titleStream { from { background-position: 100% 50%; } to { background-position: 0% 50%; } }
+@media (prefers-reduced-motion: no-preference) { @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hero-title .flow.streaming { background-image: repeating-linear-gradient(90deg, #fff 0%, #9EA1FF 4%, #F0B48A 10%, #fff 16%, #fff 50%);
+    background-size: 200% 100%; background-repeat: no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+    animation: titleStream 1.35s linear infinite; }
+  @media (hover: hover) { .hero-title .flow:hover { background-image: repeating-linear-gradient(90deg, #fff 0%, #9EA1FF 4%, #F0B48A 10%, #fff 16%, #fff 50%);
+    background-size: 200% 100%; background-repeat: no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+    animation: titleStream 1.35s linear infinite; transform: scale(1.018); } }
+} }
 .hero-sub { font-family: var(--display); font-weight: 200; font-size: clamp(18px, 2.2vw, 32px); line-height: 1.3; margin: 4px 0 0; }
 .hero-venue { font-family: var(--display); margin-top: 10px; font-size: 13px; letter-spacing: 2.5px; text-transform: uppercase; color: rgba(255,255,255,.6); }
 .hero-authors { font-family: var(--display); font-weight: 300; font-size: clamp(14px, 1.5vw, 18px); margin-top: 10px; color: rgba(255,255,255,.92); }
@@ -382,7 +393,7 @@ footer { color: var(--muted); font-size: 14px; padding-top: 48px; }
   <iframe id="heroScene" src="hero_scene.html" title="Robots in a wireframe house, each answering its own spatial request" aria-hidden="true" tabindex="-1"></iframe>
   <canvas id="waves" aria-hidden="true" hidden></canvas>
   <div class="hero-content">
-    <h1 class="hero-title"><span class="first">T</span><span class="rest">hinking in Streams</span></h1>
+    <h1 class="hero-title"><span class="flow"><span class="first">T</span><span class="rest">hinking in Streams</span></span></h1>
     <p class="hero-sub">Proactive Spatial Reasoning with Vision-Language Models</p>
     <div class="hero-venue">arXiv 2026</div>
     <div class="hero-authors">
@@ -587,6 +598,8 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 
 /* ---------------- hero: one scroll lands on the content ---------------- */
 $("cue").onclick = () => $("content").scrollIntoView();
+/* the title's stream runs twice when the page opens, so touch screens see it too */
+{ const f = document.querySelector(".hero-title .flow"); if (f && !STILL) { setTimeout(() => f.classList.add("streaming"), 900); setTimeout(() => f.classList.remove("streaming"), 900 + 2700); } }
 /* hero: an 8 s video of the scene's opening plays at once; the live scene (same seed, same steps) starts from the video's time and fades in over it */
 { const hs = $("heroScene"), vid = document.querySelector(".hero-poster");
   if (STILL && vid) vid.pause();
